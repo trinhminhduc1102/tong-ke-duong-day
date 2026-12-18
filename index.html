@@ -1164,8 +1164,8 @@ async function gemModels(key){
   return (j.models||[]).filter(m=>(m.supportedGenerationMethods||[]).includes('generateContent')&&/gemini/i.test(m.name)&&!/image|tts|audio|live|embedding|robotics|computer/i.test(m.name)).map(m=>m.name.replace(/^models\//,''));
 }
 // số phần chạy song song theo mô hình (pro chậm + ít lượt → 1; lite → 3; flash → 2)
-function gemConc(){const m=gemModel()||'';return /pro/i.test(m)?1:/lite/i.test(m)?3:2}
-function gemDesc(m){return /pro/i.test(m)?'chi tiết nhất, chậm hơn, ít lượt miễn phí':/lite/i.test(m)?'nhanh nhất, viết gọn hơn':/flash/i.test(m)?'nhanh & đủ chi tiết – khuyên dùng':''}
+function gemConc(){const m=gemModel()||'';if(Date.now()-(window.__gem429||0)<600000)return 1;return /pro/i.test(m)?1:/lite/i.test(m)?3:2}
+function gemDesc(m){const p=typeof gemPrice==='function'?gemPrice(m):null;const c=p?` · ~${Math.max(1,Math.round((0.1*p[0]+0.03*p[1])*26300/1000))}k đ/hồ sơ`:'';return (/pro|gemini-4/i.test(m)?'chi tiết nhất, chậm & đắt hơn':/lite/i.test(m)?'rẻ nhất, viết gọn hơn':/flash/i.test(m)?'nhanh & đủ chi tiết':'')+c}
 function gemPickDefault(list){const score=n=>(/flash/.test(n)?100:0)-(/lite/.test(n)?30:0)-(/preview|exp/.test(n)?10:0)+(parseFloat((n.match(/(\d+(?:\.\d+)?)/)||[0,0])[1])||0);return list.slice().sort((a,b)=>score(b)-score(a))[0]||''}
 function b64(buf){let s='';const u=new Uint8Array(buf);for(let i=0;i<u.length;i+=0x8000)s+=String.fromCharCode.apply(null,u.subarray(i,i+0x8000));return btoa(s)}
 async function tmRunAI(files,onMsg){
@@ -1441,7 +1441,7 @@ function tmAddMauDialog(after){
 }
 
 /* ---- Chuyển thuyết minh dự án cũ → dự án mới (AI viết lại từng đoạn) ---- */
-async function gemCall(parts,onMsg,tries=4){
+async function gemCall(parts,onMsg,tries=6){
   const key=gemKey(); if(!key)throw new Error('Chưa có khoá AI – nhờ quản lý tổ cài khoá dùng chung (mục Thuyết minh → bước 3).');
   let model=gemModel(); if(!model){model=gemPickDefault(await gemModels(key));if(!model)throw new Error('Khoá AI không dùng được mô hình nào');try{localStorage.setItem('tk_gem_model',model)}catch(e){}}
   let lastTO=false;
@@ -1449,12 +1449,17 @@ async function gemCall(parts,onMsg,tries=4){
     let r,j;
     try{const ac=new AbortController();const tm=setTimeout(()=>ac.abort(),300000);
       r=await fetch(GEM+'models/'+encodeURIComponent(model)+':generateContent',{method:'POST',signal:ac.signal,headers:{'Content-Type':'application/json','x-goog-api-key':key},
-        body:JSON.stringify({contents:[{role:'user',parts}],generationConfig:{temperature:0.2,maxOutputTokens:65536,responseMimeType:'application/json'}})});
+        body:JSON.stringify({contents:[{role:'user',parts}],generationConfig:{temperature:0.2,maxOutputTokens:65536,responseMimeType:'application/json',...(window.__noThinkCfg?{}:{thinkingConfig:/2\.5/.test(model)?{thinkingBudget:/pro/i.test(model)?128:0}:{thinkingLevel:'low'}})}})});
       clearTimeout(tm);j=await r.json().catch(()=>({}))}
     catch(e){lastTO=true;onMsg&&onMsg('Mạng hoặc AI phản hồi quá lâu, thử lại…');await new Promise(s=>setTimeout(s,5000));continue}
     const em=(j.error&&j.error.message)||'';
+    if(r.status===400&&/thinking/i.test(em)&&!window.__noThinkCfg){window.__noThinkCfg=1;t--;continue}
+    if(r.ok&&j.usageMetadata)gemUsageAdd(model,j.usageMetadata);
     if(r.status===504||r.status===500||/deadline|timed? ?out|timeout/i.test(em)){lastTO=true;if(t>=1)break;onMsg&&onMsg('AI xử lý quá thời gian, thử lại…');await new Promise(s=>setTimeout(s,5000));continue}
-    if(r.status===429||r.status===503){lastTO=false;const w=20+t*20;onMsg&&onMsg(`AI đang giới hạn lượt gọi, chờ ${w} giây…`);await new Promise(s=>setTimeout(s,w*1000));continue}
+    if(r.status===429||r.status===503){lastTO=false;if(r.status===429)window.__gem429=Date.now();
+      if(r.status===429&&/per day|PerDay|daily/i.test(em)&&t>=1)throw new Error('Khoá AI đã hết lượt miễn phí trong ngày của mô hình '+model+' – đổi sang mô hình khác (ô Mô hình AI) hoặc chờ sang ngày mai');
+      let w=20+t*20;const rd=JSON.stringify(j).match(/"retryDelay"\s*:\s*"(\d+)/);if(rd)w=Math.min(120,+rd[1]+3);
+      onMsg&&onMsg(r.status===429?`Khoá AI gói miễn phí đang hết lượt/phút, chờ ${w} giây…`:`Máy chủ Google đang quá tải, chờ ${w} giây…`);await new Promise(s=>setTimeout(s,w*1000));continue}
     if(!r.ok)throw new Error(em||('Lỗi '+r.status));
     if(j.candidates&&j.candidates[0]&&j.candidates[0].finishReason==='MAX_TOKENS'){const e=new Error('AI trả lời bị cắt vì quá dài');e.tooLong=true;throw e}
     const txt=(j.candidates&&j.candidates[0]&&j.candidates[0].content&&j.candidates[0].content.parts||[]).map(p=>p.text||'').join('');
@@ -1463,6 +1468,13 @@ async function gemCall(parts,onMsg,tries=4){
   if(lastTO){const e=new Error('AI xử lý quá thời gian');e.tooLong=true;throw e}
   throw new Error('AI bận, thử lại sau ít phút');
 }
+// ---- đo lượng dùng & chi phí ước tính
+window.__gemUse=window.__gemUse||{in:0,out:0,usd:0};
+function gemPrice(m){const d=Date.now()<Date.UTC(2027,0,1);if(/lite/i.test(m))return [0.25,1.5];if(/pro|gemini-4/i.test(m))return [2,12];if(/gemini-3-flash/i.test(m))return [0.5,3];if(/3\.[678]-flash/i.test(m))return d?[0.75,3.75]:[1.5,7.5];if(/2\.5-flash/i.test(m))return [0.3,2.5];return [1.5,7.5]}
+function gemUsageAdd(m,u){const i=(u.promptTokenCount||0),o=(u.candidatesTokenCount||0)+(u.thoughtsTokenCount||0);const [pi,po]=gemPrice(m);const U=window.__gemUse;U.in+=i;U.out+=o;U.usd+=i/1e6*pi+o/1e6*po}
+function gemUseReset(){window.__gemUse={in:0,out:0,usd:0}}
+function gemUseText(){const U=window.__gemUse;const vnd=Math.round(U.usd*26300/100)*100;return `${Math.round(U.in/1000)}k token vào, ${Math.round(U.out/1000)}k token ra ≈ ${vnd.toLocaleString('vi-VN')} đ (giá ước tính${gemTeam().key||gemOwn()?'':''}; gói miễn phí thì không mất tiền)`}
+const twEco=()=>{try{return localStorage.getItem('tk_gem_eco')!=='0'}catch(e){return true}};
 // gửi file lớn qua kho file của Gemini (Files API) – tối đa 2 GB/file, lưu 48 giờ
 async function gemUpload(buf,name,onMsg){
   const key=gemKey(),base=GEM.replace('/v1beta/','/upload/v1beta/files');
@@ -1475,7 +1487,7 @@ async function gemUpload(buf,name,onMsg){
 }
 // tổng hợp dữ kiện dự án mới từ tài liệu (một lần, lưu lại trong dự án)
 async function tmDukien(files,onMsg){
-  const parts=[{text:`Bạn là kỹ sư tư vấn thiết kế lưới điện. Đọc toàn bộ tài liệu của DỰ ÁN MỚI đính kèm và lập "hồ sơ dữ kiện" đầy đủ nhất có thể để dùng viết thuyết minh: tên công trình, địa điểm, chủ đầu tư, các văn bản pháp lý (số, ngày, cơ quan, trích yếu), mục tiêu, quy mô đường dây (các đoạn, điểm đầu/cuối, số mạch, chiều dài, dây dẫn, dây chống sét, cách điện, cột, móng, tiếp địa), quy mô trạm (sơ đồ, số ngăn, MBA, công nghệ, trung áp), hiện trạng lưới và phụ tải (giữ nguyên các bảng số liệu), quy hoạch, sự cần thiết, cân bằng công suất, kết quả tính toán, điều kiện tự nhiên (địa hình, địa chất, khí hậu, vùng gió…), giải phóng mặt bằng, tổng mức đầu tư, tiến độ, tổ chức thực hiện… CHỈ ghi những gì có trong tài liệu, ghi rõ nguồn (file, trang). Trả JSON {"ten_cong_trinh":"<tên đầy đủ của dự án mới>","ten_ngan":"<tên ngắn gọn để đặt tên file, VD: Minh Duc>","loai":"dz_tba nếu có cả đường dây và trạm | dz nếu chỉ đường dây | tba nếu chỉ trạm","du_kien":"<văn bản markdown, có thể dài>"}.`}];
+  const parts=[{text:`Bạn là kỹ sư tư vấn thiết kế lưới điện. Đọc toàn bộ tài liệu của DỰ ÁN MỚI đính kèm và lập "hồ sơ dữ kiện" đầy đủ nhất có thể để dùng viết thuyết minh: tên công trình, địa điểm, chủ đầu tư, các văn bản pháp lý (số, ngày, cơ quan, trích yếu), mục tiêu, quy mô đường dây (các đoạn, điểm đầu/cuối, số mạch, chiều dài, dây dẫn, dây chống sét, cách điện, cột, móng, tiếp địa), quy mô trạm (sơ đồ, số ngăn, MBA, công nghệ, trung áp), hiện trạng lưới và phụ tải (giữ nguyên các bảng số liệu), quy hoạch, sự cần thiết, cân bằng công suất, kết quả tính toán, điều kiện tự nhiên (địa hình, địa chất, khí hậu, vùng gió…), giải phóng mặt bằng, tổng mức đầu tư, tiến độ, tổ chức thực hiện… CHỈ ghi những gì có trong tài liệu, ghi rõ nguồn (file, trang). Trả JSON {"ten_cong_trinh":"<tên đầy đủ của dự án mới>","ten_ngan":"<tên ngắn gọn để đặt tên file, VD: Minh Duc>","loai":"dz_tba nếu có cả đường dây và trạm | dz nếu chỉ đường dây | tba nếu chỉ trạm","du_kien":"<văn bản markdown GỌN, tối đa khoảng 12000 ký tự: gạch đầu dòng, chỉ số liệu và dữ kiện, không chép lại văn mẫu; bảng số liệu quan trọng giữ dạng bảng ngắn>"}.`}];
   let total=0;
   for(const f of files){
     if(f.type==='application/pdf'&&f.buf&&total+f.buf.byteLength<15e6){parts.push({text:`--- Tài liệu: ${f.name} ---`});parts.push({inline_data:{mime_type:'application/pdf',data:b64(f.buf)}});total+=f.buf.byteLength}
@@ -1509,12 +1521,14 @@ async function tmConvertSample(tplBuf,ctx,onMsg){
   // chia nhóm theo chương, mỗi nhóm ≤ 18k ký tự
   const chunks=[];let curC=[],len=0;
   const CHMAX=/pro/i.test(gemModel()||'')?8000:14000;
-  units.forEach(u=>{if((u.h===1&&curC.length&&!curC.every(x=>x.hdr))||len+u.t.length>CHMAX){chunks.push(curC);curC=[];len=0}curC.push(u);len+=u.t.length+12});if(curC.length)chunks.push(curC);
+  const ECO_RE=/\d|tỉnh|thành phố|huyện|thị xã|xã |phường|TBA|trạm|đường dây|dự án|công trình|quyết định|văn bản|công văn|điện lực|UBND|ban quản lý|ban QLDA|chủ đầu tư|tổng công ty|sở |MBA|ngăn lộ|lộ |xuất tuyến|đấu nối|phụ tải|quy hoạch|hiện trạng|địa hình|địa chất|vượt|giao chéo|\[[^\]]*(?:cần bổ sung|thiếu)/i;
+  const sendU=twEco()?units.filter(u=>u.hdr||u.h||(!u.pic&&ECO_RE.test(u.t))):units;const skipped=units.length-sendU.length;
+  sendU.forEach(u=>{if((u.h===1&&curC.length&&!curC.every(x=>x.hdr))||len+u.t.length>CHMAX){chunks.push(curC);curC=[];len=0}curC.push(u);len+=u.t.length+12});if(curC.length)chunks.push(curC);
   const facts=JSON.stringify(Object.fromEntries(Object.entries(data).filter(([k,v])=>!tmEmpty(v)&&TM_BY[k])),null,1);
   const loaiTxt=tm.loai&&TM_LOAI[tm.loai]?TM_LOAI[tm.loai]:'xác định theo tài liệu dự án mới (có thể có cả đường dây và trạm, chỉ đường dây hoặc chỉ trạm)';
   const res={};
   const conc=gemConc(),sleep=t=>new Promise(r=>setTimeout(r,t));let next=0,done=0;
-  const worker=async w=>{if(w)await sleep(1500*w);while(next<chunks.length){const ci=next++;const ch=chunks[ci];
+  const worker=async w=>{if(w)await sleep(1500*w);while(next<chunks.length&&!(w>0&&Date.now()-(window.__gem429||0)<600000)){const ci=next++;const ch=chunks[ci];
     onMsg&&onMsg(`AI đang viết lại phần ${ci+1}/${chunks.length}${conc>1?` (chạy song song ${conc} phần, xong ${done})`:''}: ${(ch.find(u=>u.h)||ch[0]).t.slice(0,60)}…`);
     const prompt=`Bạn là kỹ sư tư vấn thiết kế lưới điện. Dưới đây là một phần thuyết minh của DỰ ÁN CŨ (đã hoàn chỉnh), dùng làm mẫu. Hãy chuyển thành thuyết minh cho DỰ ÁN MỚI (loại: ${loaiTxt}).
 Với từng đoạn (theo id), trả về JSON {"<id>":{"a":"k"|"r"|"d","t":"<nội dung mới nếu a=r>"}} cho MỌI id:
@@ -1524,7 +1538,7 @@ Với từng đoạn (theo id), trả về JSON {"<id>":{"a":"k"|"r"|"d","t":"<n
 Tuyệt đối không bịa số hiệu văn bản, ngày tháng, số liệu.
 ${ctx.ten?`TÊN DỰ ÁN MỚI: ${ctx.ten}\n`:''}${facts.length>4?`DỮ KIỆN DỰ ÁN MỚI (đã khai báo):\n${facts}`:''}
 HỒ SƠ DỮ KIỆN TỪ TÀI LIỆU DỰ ÁN MỚI:
-${(tm.dukien||'(không có tài liệu – chỉ dùng số liệu đã khai báo)').slice(0,/pro/i.test(gemModel()||'')?60000:120000)}
+${(tm.dukien||'(không có tài liệu – chỉ dùng số liệu đã khai báo)').slice(0,twEco()?16000:/pro/i.test(gemModel()||'')?60000:120000)}
 CÁC ĐOẠN CỦA PHẦN THUYẾT MINH MẪU (id | loại | nội dung):
 ${ch.map(u=>`${u.id} | ${u.hdr?'tiêu đề trang':u.h?'tiêu đề':u.tbl?'ô bảng':'đoạn'} | ${u.t}`).join('\n')}`;
     let r;try{r=await gemCall([{text:prompt}],onMsg)}catch(e){if(!e.tooLong||ch.length<4)throw e;
@@ -1689,6 +1703,7 @@ async function twRun(useAI){
   TW.hsId=null; TW.out=sel.map(m=>({name:twReplName(m.name,P),path:m.path,ai:useAI}));twOutRender();
   const rowT=TW.pairs.find(r=>r.k==='Tên dự án'&&r.on!==false);
   try{
+    if(useAI)gemUseReset();
     let dk={du_kien:'',ten:'',loai:''};
     if(useAI){const sig=JSON.stringify(TW.docs.map(d=>[d.name,d.buf.byteLength]));let c=await idbGet('tw:dk');
       if(!c||c.sig!==sig){prog('AI đang đọc tài liệu dự án mới…');c={sig,...await tmDukien(TW.docs,prog)};await idbSet('tw:dk',c)}dk=c}
@@ -1704,9 +1719,10 @@ async function twRun(useAI){
         prog(`Tập ${i+1}/${sel.length} – đang lưu lên máy chủ…`);o.tid=await twSaveTap(TW.hsId,o.name,o.path,await blob.arrayBuffer())}catch(err){o.err=err.message}
       twOutRender()}
     const ok=TW.out.filter(o=>o.tid).length; toast(ok?`Đã tạo xong ${ok} tập – mở hồ sơ để sửa online hoặc tải về`:'Không tạo được tập nào');
+    if(useAI){TW.cost=gemUseText();const el=$('#tmProg');setTimeout(()=>{const e2=$('#tmProg');if(e2)e2.innerHTML=`<div class="tmprog" style="background:#f0fdf4;border-color:#bbf7d0">💰 Lượt AI này: ${esc(TW.cost)}</div>`},50)}
   }catch(err){let msg=err.message;if(/API key not valid|API_KEY_INVALID|permission|403/i.test(msg))msg='Khoá AI không hợp lệ ('+msg+'). '+(gemOwn()?'Bấm “Bỏ khoá riêng” rồi dán lại khoá đúng (dạng AIza… hoặc AQ.…).':'Quản lý tổ bấm “Đổi khoá chung…” và dán lại khoá đúng (dạng AIza… hoặc AQ.…).');
     toast('Lỗi: '+msg);const el=$('#tmProg');if(el)el.innerHTML=`<div class="warnbox">${esc(msg)}</div>`}
-  TW.busy=false; if(!$('#tmProg .warnbox'))prog(''); ['#twRun','#twRunAI'].forEach(s=>{const b=$(s);if(b)b.disabled=false});
+  TW.busy=false; if(!$('#tmProg .warnbox')&&!useAI)prog(''); ['#twRun','#twRunAI'].forEach(s=>{const b=$(s);if(b)b.disabled=false});
 }
 
 // ---- khoá AI: dùng chung cả tổ
@@ -1729,14 +1745,16 @@ function twAiBind(W){
 }
 
 // ---- chọn mô hình AI
-function twModelRow(){let list=[];try{list=JSON.parse(localStorage.getItem('tk_gem_models')||'[]')}catch(e){}const cur=gemModel();if(cur&&!list.includes(cur))list.unshift(cur);
+function twModelRow(){let list=[];try{list=JSON.parse(localStorage.getItem('tk_gem_models')||'[]')}catch(e){}list=list.filter(m=>!/banana|transcribe|tts|image|embed|live|audio|customtools|robotics|computer-use|veo|imagen|lyria/i.test(m));const cur=gemModel();if(cur&&!list.includes(cur))list.unshift(cur);
   const T=gemTeam(),pk=(()=>{try{return localStorage.getItem('tk_gem_model_pick')||''}catch(e){return ''}})();
   const rank=m=>(/pro/i.test(m)?0:/lite/i.test(m)?2:1)*1000-(parseFloat((m.match(/(\d+(?:\.\d+)?)/)||[0,0])[1])||0)*10+(/preview|exp/.test(m)?5:0);
   list=list.sort((a,b)=>rank(a)-rank(b));
   return `<div class="tmrow"><label>Mô hình AI</label><select id="twModel" style="width:auto;max-width:520px">${list.map(m=>`<option value="${esc(m)}" ${m===cur?'selected':''}>${esc(m)}${gemDesc(m)?' – '+gemDesc(m):''}${m===T.model?' (mặc định của tổ)':''}</option>`).join('')}</select>
     <button id="twModelLoad" title="Tải danh sách mô hình khoá này dùng được">↻ Danh sách</button>${isAdmin()&&cur&&cur!==T.model&&T.key?'<button id="twModelTeam">Đặt làm mặc định cho tổ</button>':''}
-    <span class="hint">${pk?'Đang chọn riêng trên máy này. ':''}Chạy song song ${gemConc()} phần/lần.</span></div>`}
+    <span class="hint">${pk?'Đang chọn riêng trên máy này. ':''}Chạy song song ${gemConc()} phần/lần.</span></div>
+    <div class="tmrow"><label style="display:flex;gap:8px;align-items:center;margin:0"><input type="checkbox" id="twEco" style="width:auto" ${twEco()?'checked':''}> <b>Chế độ tiết kiệm</b></label><span class="hint">chỉ gửi cho AI các đoạn có số liệu, địa danh, văn bản, đơn vị; đoạn văn chung giữ nguyên như mẫu – rẻ và nhanh hơn nhiều lần. Bỏ tích nếu muốn AI rà toàn bộ.</span></div>`}
 function twModelBind(W){
+  const eco=W.querySelector('#twEco');if(eco)eco.onchange=()=>{try{localStorage.setItem('tk_gem_eco',eco.checked?'1':'0')}catch(e){}};
   const sel=W.querySelector('#twModel');if(sel)sel.onchange=()=>{if(TW.busy){toast('Đang chạy – đổi mô hình sau khi xong');return}try{localStorage.setItem('tk_gem_model_pick',sel.value)}catch(e){}toast('Đã chọn mô hình '+sel.value);twRender()};
   const ld=W.querySelector('#twModelLoad');if(ld)ld.onclick=async()=>{ld.disabled=true;try{const list=await gemModels(gemKey());localStorage.setItem('tk_gem_models',JSON.stringify(list));toast(`Khoá này dùng được ${list.length} mô hình`);twRender()}catch(e){toast('Lỗi: '+e.message);ld.disabled=false}};
   const tm=W.querySelector('#twModelTeam');if(tm)tm.onclick=async()=>{const T=gemTeam();const fh=await dirH.getFileHandle('cau-hinh-ai.json',{create:true});await writeJson(fh,{...T,model:gemModel(),by:me?.id||'',at:Date.now()});try{localStorage.removeItem('tk_gem_model_pick')}catch(e){}toast('Đã đặt mô hình mặc định cho cả tổ');setTimeout(twRender,400)};
@@ -2000,19 +2018,18 @@ function twPairsFull(rows){ // thêm biến thể IN HOA và không dấu, dài 
   return P.sort((x,y)=>y[0].length-x[0].length);
 }
 // thay trong một đoạn mà giữ nguyên định dạng từng run
+// thay một lượt (không thay chồng lên chữ vừa thay) – P đã xếp chuỗi dài trước
+function twFindAll(full,P){if(!P.length)return [];const map=new Map(P);const re=new RegExp(P.map(([a])=>a.replace(/[.*+?^${}()|[\]\\]/g,'\\$&')).join('|'),'g');const out=[];let m;
+  while((m=re.exec(full))){if(!m[0]){re.lastIndex++;continue}out.push([m.index,m[0].length,map.get(m[0])])}return out}
+function twApplySegs(segs,ms){for(let q=ms.length-1;q>=0;q--){const [idx,len,b]=ms[q];let pos=0,i=0;while(i<segs.length&&pos+segs[i].length<=idx){pos+=segs[i].length;i++}
+    const so=idx-pos,end=idx+len;let j=i,pj=pos;while(j<segs.length&&pj+segs[j].length<end){pj+=segs[j].length;j++}const eo=end-pj;
+    if(i===j)segs[i]=segs[i].slice(0,so)+b+segs[i].slice(eo);else{segs[i]=segs[i].slice(0,so)+b;for(let k=i+1;k<j;k++)segs[k]='';segs[j]=segs[j].slice(eo)}}
+  return segs}
 function twReplP(p,NS,P){
-  const ts=[...p.getElementsByTagNameNS(NS,'t')];if(!ts.length)return 0;let n=0;
-  for(const [a,b] of P){let full=ts.map(t=>t.textContent).join(''),from=0,idx;
-    while((idx=full.indexOf(a,from))>=0){
-      let pos=0,i=0;while(i<ts.length&&pos+ts[i].textContent.length<=idx){pos+=ts[i].textContent.length;i++}
-      const so=idx-pos;let j=i,pj=pos;const end=idx+a.length;while(j<ts.length&&pj+ts[j].textContent.length<end){pj+=ts[j].textContent.length;j++}
-      const eo=end-pj;
-      if(i===j){const t=ts[i].textContent;ts[i].textContent=t.slice(0,so)+b+t.slice(eo)}
-      else{ts[i].textContent=ts[i].textContent.slice(0,so)+b;for(let k=i+1;k<j;k++)ts[k].textContent='';ts[j].textContent=ts[j].textContent.slice(eo)}
-      [ts[i],ts[j]].forEach(t=>t.setAttribute('xml:space','preserve'));
-      n++;full=ts.map(t=>t.textContent).join('');from=idx+b.length}}
-  return n;
+  const ts=[...p.getElementsByTagNameNS(NS,'t')];if(!ts.length)return 0;const segs=ts.map(t=>t.textContent);const ms=twFindAll(segs.join(''),P);if(!ms.length)return 0;
+  twApplySegs(segs,ms);ts.forEach((t,k)=>{if(t.textContent!==segs[k]){t.textContent=segs[k];t.setAttribute('xml:space','preserve')}});return ms.length;
 }
+function twReplRunsP(runs,P){runs=runs.map(x=>({...x}));const segs=runs.map(r=>r.t);const ms=twFindAll(segs.join(''),P);if(!ms.length)return [runs,0];twApplySegs(segs,ms);runs.forEach((r,k)=>r.t=segs[k]);return [runs.filter(r=>r.t),ms.length]}
 async function twReplaceBuf(buf,P){
   await loadScript(JSZIP_URL);const zip=await JSZip.loadAsync(buf);const NS='http://schemas.openxmlformats.org/wordprocessingml/2006/main';let n=0;
   for(const fn of Object.keys(zip.files).filter(f=>/^word\/(document|header\d*|footer\d*|footnotes|endnotes)\.xml$/.test(f))){
@@ -2022,7 +2039,7 @@ async function twReplaceBuf(buf,P){
   const blob=await zip.generateAsync({compression:'DEFLATE',compressionOptions:{level:6},type:'blob',mimeType:'application/vnd.openxmlformats-officedocument.wordprocessingml.document'});
   return {blob,n};
 }
-const twReplName=(name,P)=>{let s=name;P.forEach(([a,b])=>{s=s.split(a).join(b)});return s.replace(/[\\/:*?"<>|]/g,'-')};
+const twReplName=(name,P)=>{const segs=[name];twApplySegs(segs,twFindAll(name,P));return segs[0].replace(/[\\/:*?"<>|]/g,'-')};
 
 /* ================= TRÌNH SỬA GIỐNG WORD: trang A4, định dạng thật, thanh công cụ ================= */
 // (các hàm dưới đây thay bản đơn giản trước đó cùng tên)
@@ -2445,7 +2462,7 @@ async function twApplyPairsHs(h,rows,prog){
   for(const tap of h.taps||[]){prog&&prog(`Đang thay trong ${tap.name}…`);
     const ref=twRef(`${TWP()}/${h.id}/${tap.tid}`);const d=(await ref.get()).data()||{};const PF=await twParseFmt(await twLoadBuf(h.id,tap));const up={};let nT=0;
     PF.units.forEach((u,i)=>{if(u.pic)return;const v=twVal(u,(d.t||{})['u'+i]);let r=v.r,n=0;const after=(v.after||[]).map(a=>({r:a.r,jc:a.jc}));
-      for(const [a,b] of P){let m;[r,m]=twReplRuns(r,a,b,true);n+=m;after.forEach(x=>{[x.r,m]=twReplRuns(x.r,a,b,true);n+=m})}
+      {let m;[r,m]=twReplRunsP(r,P);n+=m;after.forEach(x=>{[x.r,m]=twReplRunsP(x.r,P);n+=m})}
       if(n){const nv={r,jc:v.jc};if(after.length)nv.after=after;if(v.del)nv.del=1;up['t.u'+i]=nv;nT+=n}});
     if(nT){up.mtime=Date.now();up.by=fbUser?fbUser.uid:'';await ref.update(up);total+=nT}
     const nn=twReplName(tap.name,P);if(nn!==tap.name){tap.name=nn;if(tap.path)tap.path=twReplName(tap.path,P)}}
@@ -2515,6 +2532,7 @@ async function twAiHsDialog(h){
 async function twAiHsRun(h,docs,taps){
   TWV.busy=true;const prog=t=>{let el=$('#twProg');if(!el){el=document.createElement('div');el.id='twProg';const ph=$('#work .ph');if(ph)ph.after(el)}el.innerHTML=t?`<div class="tmprog" style="margin:0 20px 8px">⏳ ${esc(t)}</div>`:''};
   let ok=0;
+  gemUseReset();
   try{await twFlush();prog('AI đang đọc tài liệu dự án mới…');const dk=await tmDukien(docs,prog);
     await twRef(`${TWP()}/${h.id}/dukien`).update({content:dk.du_kien||''}).catch(()=>{});
     for(let i=0;i<taps.length;i++){const tap=taps[i];prog(`Tập ${i+1}/${taps.length} – ${tap.name}: đang chuẩn bị…`);
@@ -2528,7 +2546,7 @@ async function twAiHsRun(h,docs,taps){
         if(TWV.tid===tap.tid)TWV.tid=nt;ok++;toast(`${tap.name}: AI viết lại ${r.nr} đoạn, ${r.missing} chỗ tô vàng`)}
       catch(e){toast('Lỗi '+tap.name+': '+e.message)}}
   }catch(e){let m=e.message;if(/API key not valid|API_KEY_INVALID|403/i.test(m))m='Khoá AI không hợp lệ – quản lý tổ đổi lại khoá chung';toast('Lỗi: '+m)}
-  prog('');TWV.busy=false;TWV.bkDirty=true;if(TWV.id===h.id)twOpen(h.id,TWV.tid);if(ok)toast(`Đã cập nhật ${ok} tập bằng AI`);
+  prog('');TWV.busy=false;TWV.bkDirty=true;if(TWV.id===h.id)twOpen(h.id,TWV.tid);if(ok)toast(`Đã cập nhật ${ok} tập bằng AI – ${gemUseText()}`);
 }
 
 function projectForm(p){
