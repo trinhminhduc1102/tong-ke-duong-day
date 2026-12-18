@@ -52,6 +52,19 @@ aside input{width:100%;padding:6px 8px;border:1px solid var(--line);border-radiu
 .lxrow input{width:100%;border:1px solid transparent;background:#fffbe8;padding:3px 5px;font:inherit;border-radius:3px}.lxrow input:focus{border-color:var(--acc);outline:none;background:#fff}.lxrow input.n{text-align:right}
 .xrow input{background:#fffbe8}
 .mtag{font-size:11px;color:var(--mute);white-space:nowrap;font-style:italic}
+.tmwrap{max-width:1150px}
+.tmbar{display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin-bottom:12px}.tmbar label,.tmrow label{font-size:12px;font-weight:600;margin:0}.tmbar select{width:auto}
+.tmcount{font-size:12px;padding:3px 8px;border-radius:10px;background:#e6f3ee;color:var(--acc)}.tmcount.warn{background:#fdf1e6;color:#b4621b}
+.tmstep{background:var(--panel);border:1px solid var(--line);border-radius:8px;padding:10px 14px;margin-bottom:12px}
+.tmstep h4{margin:0 0 8px;font-size:14px}.tmstep h4 small{font-weight:400;color:var(--mute)}
+.tmrow{display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin:6px 0}.tmrow select{width:auto;max-width:260px}
+.tmfile{font-size:13px;padding:2px 0}.tmfile small{color:var(--mute)}
+.tmg{margin-bottom:6px}.tmf{margin:6px 0 10px}.tml{display:block;font-size:12.5px;font-weight:600;color:var(--ink);margin-bottom:3px}.tml small{display:block;font-weight:400;color:var(--mute)}
+.tmf input,.tmf textarea{width:100%;font:inherit;font-size:13px}.tmf textarea{resize:vertical;line-height:1.45}
+.tmf.miss input,.tmf.miss textarea{border-color:#e0b100;background:#fffbe0}
+.tmai{font-size:10px;background:#e8e2fb;color:#5b3fc4;border-radius:6px;padding:0 5px;font-weight:700}
+.tmd input{width:100%;min-width:60px}.tmv{white-space:pre-wrap;font-size:12px;max-width:380px}.tmul{margin:4px 0 0 18px;font-size:13px}
+.tmprog{background:#eef4ff;border:1px solid #c9d8f5;border-radius:6px;padding:8px 12px;margin-bottom:10px;font-size:13px}
 .lnk{border:0;background:none;color:var(--acc);cursor:pointer;padding:2px 0;font-size:12px}.lnk:hover{text-decoration:underline}
 tr.lxadd td{padding:2px 8px!important;border-bottom:1px solid var(--line)}
 .xdel{border:0;background:none;color:var(--mute);cursor:pointer;padding:0 4px;font-size:14px;line-height:1}.xdel:hover{color:#c0392b}.xdel:disabled{display:none}
@@ -757,6 +770,505 @@ function showErr(bg,msg){let el=bg.querySelector('.ferr');if(!el){el=document.cr
 
 $('#btnNew').onclick=()=>projectForm(null);
 $('#btnImp').onclick=()=>importDialog();
+/* ======================= THUYẾT MINH TỰ ĐỘNG ======================= */
+// Mẫu Word: trường {{khoa}}, khối [[IF co_dz]]…[[END]], [[EACH ds]]…{{.}}…[[END]], [[TEXT khoa]] (đoạn văn / bảng markdown)
+const TM_MAU=[{id:'bcnckt-t11',ten:'BCNCKT – Tập 1.1 Thuyết minh chung',file:'mau/TM_BCNCKT_Tap1.1.docx'}];
+const TM_TU_VAN='Xí nghiệp tư vấn – Công ty Dịch vụ Điện lực miền Bắc';
+const TM_F=[
+ // nhóm, khoá, nhãn, kiểu (s: 1 dòng, a: đoạn văn, l: danh sách, d: các đoạn tuyến), điều kiện, gợi ý tài liệu cần cấp, cho AI viết
+ ['Thông tin chung','ten_ct','Tên công trình','s','','Tên dự án theo quyết định chủ trương / phương án đầu tư'],
+ ['Thông tin chung','tinh','Tỉnh','s','','Tỉnh nơi xây dựng công trình'],
+ ['Thông tin chung','chu_dau_tu','Chủ đầu tư','s','','Quyết định giao chủ đầu tư'],
+ ['Thông tin chung','ban_qlda','Cơ quan điều hành dự án','s','','Đơn vị quản lý dự án (Công ty Điện lực / Ban QLDA)'],
+ ['Thông tin chung','don_vi_tiep_nhan','Cơ quan tiếp nhận dự án','s','','Đơn vị quản lý vận hành sau đầu tư'],
+ ['Thông tin chung','tu_van','Đơn vị tư vấn lập dự án','s','',''],
+ ['Căn cứ pháp lý','can_cu','Văn bản pháp lý riêng của dự án (quy hoạch tỉnh, chủ trương, thoả thuận hướng tuyến, giao nhiệm vụ…)','l','','Quyết định phê duyệt quy hoạch tỉnh, văn bản chấp thuận hướng tuyến, quyết định chủ trương / chấp thuận nhà đầu tư, quyết định giao nhiệm vụ',1],
+ ['Mục tiêu','muc_tieu','Mục tiêu dự án','a','','Phương án đầu tư – mục tiêu đầu tư',1],
+ ['Quy mô đường dây','dz_tong_km','Tổng chiều dài xây mới (km)','s','co_dz','Phương án tuyến / mặt cắt dọc'],
+ ['Quy mô đường dây','dz_doan','Các đoạn tuyến','d','co_dz','Điểm đầu, điểm cuối, số mạch, chiều dài từng đoạn',1],
+ ['Quy mô đường dây','day_dan','Dây dẫn','s','co_dz','Loại dây dẫn'],
+ ['Quy mô đường dây','day_cs','Dây chống sét / cáp quang','s','co_dz','Số lượng và loại dây chống sét, cáp quang OPGW'],
+ ['Quy mô đường dây','cach_dien','Cách điện','s','co_dz','Loại cách điện'],
+ ['Quy mô đường dây','cot','Cột','s','co_dz','Giải pháp cột'],
+ ['Quy mô đường dây','mong','Móng cột','s','co_dz','Giải pháp móng'],
+ ['Quy mô đường dây','tiep_dia','Tiếp địa','s','co_dz','Giải pháp tiếp địa'],
+ ['Quy mô trạm biến áp','tba_quy_mo','Quy mô phần TBA (phía 110kV, công nghệ, phía trung áp…)','a','co_tba','Quy mô TBA: sơ đồ, số ngăn lộ, MBA, công nghệ trạm, phía trung áp',1],
+ ['Tiến độ','tien_do','Tiến độ thực hiện (mỗi dòng một mốc)','l','','Kế hoạch tiến độ dự án',1],
+ ['Chương 2 – Hiện trạng','gioi_thieu_khu_vuc','Giới thiệu khu vực cấp điện (vị trí, địa hình, khí hậu, giao thông, đặc điểm phụ tải)','a','','Phương án đầu tư – giới thiệu khu vực',1],
+ ['Chương 2 – Hiện trạng','ht_luoi_tinh','Hiện trạng lưới điện 500-220-110kV của tỉnh (kèm bảng vận hành)','a','','Số liệu vận hành lưới 220kV, 110kV của Công ty Điện lực tỉnh',1],
+ ['Chương 2 – Hiện trạng','ht_luoi_khu_vuc','Hiện trạng nguồn và lưới điện khu vực dự án, phụ tải và dự báo','a','','Số liệu vận hành các TBA, đường dây khu vực; dự báo phụ tải',1],
+ ['Chương 2 – Hiện trạng','qh_mo_dau','Chương trình phát triển HTĐ – căn cứ quy hoạch','a','','Quy hoạch tỉnh, Quy hoạch điện VIII điều chỉnh',1],
+ ['Chương 2 – Hiện trạng','qh_nguon','Chương trình phát triển nguồn (TBA 500, 220, 110kV)','a','','Danh mục TBA theo quy hoạch',1],
+ ['Chương 2 – Hiện trạng','qh_luoi','Chương trình phát triển lưới điện','a','','Danh mục đường dây theo quy hoạch, kế hoạch phát triển TBA khu vực',1],
+ ['Chương 3 – Sự cần thiết','su_can_thiet','Sự cần thiết đầu tư và thời điểm xuất hiện công trình','a','','Phương án đầu tư – sự cần thiết đầu tư',1],
+ ['Chương 3 – Sự cần thiết','can_bang_cs','Cân bằng công suất khu vực trước và sau khi có dự án','a','','Bảng cân bằng công suất khu vực',1],
+ ['Chương 3 – Sự cần thiết','nhan_xet_chung','Nhận xét chung (khả năng đáp ứng của nguồn, lưới; kết luận)','a','','',1],
+ ['Chương 4 – Phân tích HTĐ','co_so_tinh_toan','Cơ sở tính toán hệ thống điện (mỗi dòng một căn cứ)','l','','Văn bản thoả thuận đấu nối, đăng ký phụ tải, quy hoạch',1],
+ ['Chương 4 – Phân tích HTĐ','ket_qua_trao_luu','Kết quả tính toán trào lưu công suất','a','','Kết quả tính toán PSS/E (bảng trào lưu công suất)',1],
+ ['Chương 4 – Phân tích HTĐ','ngan_mach','Tính toán ngắn mạch','a','','Kết quả tính toán dòng ngắn mạch',1],
+ ['Chương 6 – Bồi thường','can_cu_bt','Văn bản làm cơ sở lập phương án bồi thường (chấp thuận hướng tuyến, chủ trương…)','l','','Văn bản chấp thuận hướng tuyến, quyết định chủ trương',1],
+ ['Chương 6 – Bồi thường','dt_dz_tong','Tổng diện tích chiếm đất phần đường dây (m²)','s','co_dz','Số liệu chiếm đất từ thiết kế'],
+ ['Chương 6 – Bồi thường','dt_dz_hl','Diện tích hành lang tuyến (m²)','s','co_dz','Số liệu chiếm đất từ thiết kế'],
+ ['Chương 6 – Bồi thường','dt_dz_vv','Diện tích chiếm đất vĩnh viễn phần đường dây (m²)','s','co_dz','Số liệu chiếm đất từ thiết kế'],
+ ['Chương 6 – Bồi thường','dt_tba','Tổng diện tích chiếm đất phần TBA (m²)','s','co_tba','Tổng mặt bằng TBA'],
+].map(([g,k,l,t,c,h,ai])=>({g,k,l,t,c,h,ai:!!ai}));
+const TM_BY=Object.fromEntries(TM_F.map(f=>[f.k,f]));
+const TM_LOAI={dz_tba:'Đường dây và TBA',dz:'Chỉ đường dây',tba:'Chỉ trạm biến áp'};
+function tmState(){if(!cur.tm)cur.tm={loai:'dz_tba',mau:TM_MAU[0].id,f:{}};if(!cur.tm.f)cur.tm.f={};return cur.tm}
+function tmCond(tm,c){const l=tm.loai||'dz_tba';if(c==='co_dz')return l!=='tba';if(c==='co_tba')return l!=='dz';return true}
+const tmEmpty=v=>v==null||(Array.isArray(v)?!v.filter(x=>typeof x==='object'?Object.values(x).some(Boolean):String(x).trim()).length:!String(v).trim());
+const viNum=(n,d=2)=>Number(n).toLocaleString('vi-VN',{maximumFractionDigits:d});
+
+// ---- gợi ý từ bảng kê
+function tmFromTongKe(){
+  const real=rows.filter(r=>r.type!=='sec'); const out={};
+  const len=real.reduce((s,r)=>s+num(r.kc),0); if(len) out.dz_tong_km=viNum(len/1000,2);
+  const most=k=>{const c={};real.forEach(r=>{if(r[k])c[r[k]]=(c[r[k]]||0)+1});return Object.keys(c).sort((a,b)=>c[b]-c[a])[0]||''};
+  const md=cur.macDinh||{}; const dd=md.day||most('day'); if(dd) out.day_dan=dd;
+  const cs=md.cs||most('cs'), ncs=md.ncs||most('ncs'), cq=md.cq||most('cq');
+  const csTxt=[cs?`${ncs?String(ncs).padStart(2,'0')+' dây ':''}${cs}`:'',cq&&cq!==cs?`cáp quang ${cq}`:''].filter(Boolean).join(', '); if(csTxt) out.day_cs=csTxt;
+  const uniq=k=>[...new Set(real.map(r=>r[k]).filter(Boolean))];
+  const cots=uniq('cot'); if(cots.length) out.cot=`Sử dụng cột thép hình mạ kẽm nhúng nóng lắp ghép bằng bu lông (${cots.length} loại: ${cots.slice(0,8).join(', ')}${cots.length>8?'…':''}).`;
+  const mongs=uniq('mong'); if(mongs.length) out.mong=`Móng bê tông cốt thép đúc tại chỗ (${mongs.slice(0,8).join(', ')}${mongs.length>8?'…':''}).`;
+  const td=uniq('td'); if(td.length) out.tiep_dia=`Sử dụng tiếp địa ${td.join(', ')}.`;
+  return out;
+}
+function tmData(){
+  const tm=tmState(), d={...tm.f};
+  d.co_dz=tmCond(tm,'co_dz'); d.co_tba=tmCond(tm,'co_tba'); d.n_tba=d.co_dz?2:1;
+  if(tmEmpty(d.tu_van)) d.tu_van=TM_TU_VAN;
+  if(tmEmpty(d.ten_ct)&&cur.name) d.ten_ct=cur.name;
+  if(tmEmpty(d.tinh)&&cur.tinh) d.tinh=cur.tinh;
+  if(tmEmpty(d.chu_dau_tu)&&cur.cdt) d.chu_dau_tu=cur.cdt;
+  return d;
+}
+
+// ---- đọc PDF bằng pdf.js
+const PDFJS='https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/';
+async function pdfText(buf){
+  await loadScript(PDFJS+'pdf.min.js'); pdfjsLib.GlobalWorkerOptions.workerSrc=PDFJS+'pdf.worker.min.js';
+  const pdf=await pdfjsLib.getDocument({data:buf.slice(0)}).promise; const pages=[];
+  for(let i=1;i<=pdf.numPages;i++){const pg=await pdf.getPage(i);const tc=await pg.getTextContent();
+    let line='',out=[],lastY=null;tc.items.forEach(it=>{const y=Math.round(it.transform[5]);if(lastY!==null&&Math.abs(y-lastY)>3){out.push(line);line=''}line+=(line&&!line.endsWith(' ')&&it.str&&!it.str.startsWith(' ')?' ':'')+it.str;lastY=y});if(line)out.push(line);
+    pages.push(out.join('\n'))}
+  return {pages,n:pdf.numPages};
+}
+// lưu file tài liệu trên máy (IndexedDB) để chạy lại AI không cần chọn lại
+async function tmFilesGet(){return (await idbGet('tmfiles:'+curId))||[]}
+async function tmFilesSet(a){await idbSet('tmfiles:'+curId,a)}
+
+// ---- dò số liệu bằng quy tắc (không cần AI)
+function tmRegex(files){
+  const all=files.map(f=>f.text||'').join('\n'); const flat=all.replace(/[ \t]+/g,' ');
+  const one=(re,g=1)=>{const m=flat.match(re);return m?m[g].replace(/\s+/g,' ').trim():''};
+  const out={};
+  let ten=one(/(?:Tên dự án|Tên công trình|Dự án|Công trình)\s*[:：]\s*[“"«]?([^”"»\n]{8,160})/i); if(!ten) ten=one(/dự án\s*[“"]([^”"]{8,160})[”"]/i);
+  if(ten) out.ten_ct=ten.replace(/[.;,]$/,'');
+  const cdt=one(/Chủ đầu tư\s*[:：]\s*([^\n]{5,150})/i); if(cdt) out.chu_dau_tu=cdt.replace(/[.;]$/,'');
+  const qlda=one(/(?:Đại diện chủ đầu tư|Đơn vị quản lý dự án|Ban quản lý dự án|Cơ quan điều hành dự án)\s*[:：]\s*([^\n]{5,150})/i); if(qlda) out.ban_qlda=qlda.replace(/[.;]$/,'');
+  const tinhs={};(flat.match(/tỉnh\s+([A-ZĐ][a-zà-ỹ]+(?:\s+[A-ZĐ][a-zà-ỹ]+){0,2})/g)||[]).forEach(s=>{const t=s.replace(/^tỉnh\s+/,'');tinhs[t]=(tinhs[t]||0)+1});
+  const tt=Object.keys(tinhs).sort((a,b)=>tinhs[b]-tinhs[a])[0]; if(tt) out.tinh=tt;
+  const km=one(/(?:xây mới|tổng chiều dài|chiều dài tuyến|dài khoảng|chiều dài)[^0-9\n]{0,25}([\d]+(?:[.,]\d+)?)\s*km/i); if(km) out.dz_tong_km=km;
+  const dd=one(/\b((?:ACSR|ACKP|AC|ACCC|ACSS)\s*[-/]?\s*\d{2,3}\s*\/\s*\d{2,3})/); if(dd) out.day_dan=dd.replace(/\s+/g,'');
+  const op=one(/\b(OPGW\s*[-]?\s*\d{2,3}(?:\s*\/\s*\d{2})?)/i); if(op) out.day_cs=op.replace(/\s+/g,'');
+  const cd=one(/(thủy tinh|thuỷ tinh|polymer|composite|gốm|sứ)[^\n]{0,60}/i,0); if(cd) out.cach_dien=cd;
+  const mba=one(/(\d+\s*[x×]\s*\d+\s*MVA[^\n]{0,80})/i); if(mba) out.tba_quy_mo='Quy mô trạm: '+mba;
+  // văn bản pháp lý riêng
+  const vb=[];const seen=new Set();
+  (all.match(/(?:Quyết định|Văn bản|Công văn|Thông báo|Biên bản|Kết luận)\s+(?:số\s*)?[:]?\s*\d+[^\n;]{10,260}(?:\n(?=[a-zà-ỹ0-9(“"])[^\n;]{0,200})?/g)||[]).forEach(s=>{
+    s=s.replace(/\s+/g,' ').replace(/[.;,]+$/,'').trim(); const key=(s.match(/\d+\/[\wĐđ\-]+/)||[s.slice(0,30)])[0];
+    if(seen.has(key)||/Luật|Nghị định|Thông tư/.test(s.slice(0,15)))return; seen.add(key); vb.push(s)});
+  if(vb.length) out.can_cu=vb.slice(0,15);
+  const td=[];(all.match(/^[-+•*]?\s*[^\n]{4,90}:\s*Quý\s+[IVX]+[^\n]{0,40}$/gm)||[]).forEach(s=>td.push(s.replace(/^[-+•*]\s*/,'').trim())); if(td.length) out.tien_do=td.slice(0,8);
+  const doan=[];const reD=/Điểm đầu\s*[:：]\s*([^\n]+)\n?[^\n]*?Điểm cuối\s*[:：]\s*([^\n]+)/gi;let m;
+  while((m=reD.exec(all))&&doan.length<6) doan.push({ten:'Đoạn '+(doan.length+1),mo_ta:'',diem_dau:m[1].trim().replace(/[.;]$/,''),diem_cuoi:m[2].trim().replace(/[.;]$/,''),so_mach:'',chieu_dai:''});
+  if(doan.length) out.dz_doan=doan;
+  return out;
+}
+
+// ---- AI Gemini (miễn phí)
+const GEM='https://generativelanguage.googleapis.com/v1beta/';
+const gemKey=()=>{try{return localStorage.getItem('tk_gem_key')||''}catch(e){return ''}};
+const gemModel=()=>{try{return localStorage.getItem('tk_gem_model')||''}catch(e){return ''}};
+async function gemModels(key){
+  const r=await fetch(GEM+'models?pageSize=200',{headers:{'x-goog-api-key':key}}); const j=await r.json();
+  if(!r.ok) throw new Error((j.error&&j.error.message)||('Lỗi '+r.status));
+  return (j.models||[]).filter(m=>(m.supportedGenerationMethods||[]).includes('generateContent')&&/gemini/i.test(m.name)&&!/image|tts|audio|live|embedding|robotics|computer/i.test(m.name)).map(m=>m.name.replace(/^models\//,''));
+}
+function gemPickDefault(list){const score=n=>(/flash/.test(n)?100:0)-(/lite/.test(n)?30:0)-(/preview|exp/.test(n)?10:0)+(parseFloat((n.match(/(\d+(?:\.\d+)?)/)||[0,0])[1])||0);return list.slice().sort((a,b)=>score(b)-score(a))[0]||''}
+function b64(buf){let s='';const u=new Uint8Array(buf);for(let i=0;i<u.length;i+=0x8000)s+=String.fromCharCode.apply(null,u.subarray(i,i+0x8000));return btoa(s)}
+async function tmRunAI(files,onMsg){
+  const key=gemKey(), model=gemModel(); if(!key) throw new Error('Chưa nhập khoá API Gemini.'); if(!model) throw new Error('Chưa chọn mô hình AI.');
+  const tm=tmState(), d=tmData();
+  const fields=TM_F.filter(f=>tmCond(tm,f.c)).map(f=>({khoa:f.k,ten:f.l,kieu:{s:'chuỗi ngắn',a:'đoạn văn (có thể kèm bảng markdown)',l:'mảng chuỗi',d:'mảng đối tượng {ten,mo_ta,diem_dau,diem_cuoi,so_mach,chieu_dai}'}[f.t],gia_tri_hien_tai:tmEmpty(d[f.k])?null:d[f.k],duoc_viet_doan_van:f.ai}));
+  const prompt=`Bạn là kỹ sư tư vấn thiết kế lưới điện 110kV tại Việt Nam, đang lập ${TM_MAU.find(m=>m.id===tm.mau)?.ten||'thuyết minh'} cho công trình loại: ${TM_LOAI[tm.loai||'dz_tba']}.
+Đọc KỸ toàn bộ tài liệu đính kèm (phương án đầu tư và các văn bản đi kèm) rồi trả về JSON theo đúng cấu trúc:
+{"fields":{"<khoa>":{"value":<giá trị>,"nguon":"<tên file, trang>"}},"thieu":[{"khoa":"<khoa hoặc rỗng>","noi_dung":"<số liệu còn thiếu>","de_nghi":"<tài liệu / đơn vị cần cung cấp>"}],"mau_thuan":[{"khoa":"<khoa>","hien_tai":"<giá trị đang có>","tai_lieu":"<giá trị trong tài liệu>","nguon":"<file, trang>"}]}
+Quy tắc:
+- CHỈ dùng thông tin có trong tài liệu. Tuyệt đối không bịa số liệu, số hiệu văn bản, ngày tháng. Không tìm thấy thì để value = null và ghi vào "thieu".
+- Trường kiểu "đoạn văn": viết bằng văn phong thuyết minh báo cáo nghiên cứu khả thi, trang trọng, câu hoàn chỉnh; mỗi đoạn một dòng; dòng gạch đầu dòng bắt đầu bằng "- "; bảng số liệu trích từ tài liệu viết dạng bảng markdown (dòng bắt đầu bằng "|"), có dòng tên bảng phía trên và dòng "*Nguồn – …" phía dưới nếu tài liệu có.
+- Trường "mảng chuỗi" về văn bản pháp lý: ghi đầy đủ "Quyết định/Văn bản số …/… ngày …/…/… của … về việc …". Chỉ đưa văn bản riêng của dự án (không đưa Luật, Nghị định, Thông tư chung).
+- Nếu giá trị hiện tại khác với tài liệu thì đưa vào "mau_thuan" và đề xuất giá trị theo tài liệu.
+- Không cần trả về các trường mà tài liệu không có thông tin mới và giá trị hiện tại đã đúng.
+Danh sách trường:
+${JSON.stringify(fields,null,1)}`;
+  const parts=[{text:prompt}]; let total=0;
+  for(const f of files){
+    if(f.type==='application/pdf'&&f.buf&&total+f.buf.byteLength<15e6){parts.push({text:`--- Tài liệu: ${f.name} ---`});parts.push({inline_data:{mime_type:'application/pdf',data:b64(f.buf)}});total+=f.buf.byteLength}
+    else if(f.text){parts.push({text:`--- Tài liệu: ${f.name} (văn bản trích) ---\n${f.text.slice(0,300000)}`})}
+  }
+  onMsg&&onMsg(`Đang gửi ${files.length} tài liệu cho ${model}… (có thể mất 1–3 phút)`);
+  const r=await fetch(GEM+'models/'+encodeURIComponent(model)+':generateContent',{method:'POST',headers:{'Content-Type':'application/json','x-goog-api-key':key},
+    body:JSON.stringify({contents:[{role:'user',parts}],generationConfig:{temperature:0.2,responseMimeType:'application/json'}})});
+  const j=await r.json(); if(!r.ok) throw new Error((j.error&&j.error.message)||('Lỗi '+r.status));
+  const txt=(j.candidates&&j.candidates[0]&&j.candidates[0].content&&j.candidates[0].content.parts||[]).map(p=>p.text||'').join('');
+  let res; try{res=JSON.parse(txt.replace(/^```(?:json)?\s*|\s*```$/g,''))}catch(e){throw new Error('AI trả về dữ liệu không đọc được. Thử chạy lại.')}
+  return res;
+}
+
+// ---- Sinh file Word từ mẫu
+const PPR_AFTER_JC=['textDirection','textAlignment','textboxTightWrap','outlineLvl','divId','cnfStyle','rPr','sectPr','pPrChange'];
+function setJc(doc,NS,ppr,v){[...ppr.childNodes].forEach(c=>{if(c.localName==='jc')ppr.removeChild(c)});const jc=doc.createElementNS(NS,'w:jc');jc.setAttribute('w:val',v);const af=[...ppr.childNodes].find(c=>PPR_AFTER_JC.includes(c.localName));af?ppr.insertBefore(jc,af):ppr.appendChild(jc)}
+const RPR_AFTER_HL=['u','effect','bdr','shd','fitText','vertAlign','rtl','cs','em','lang','eastAsianLayout','specVanish','oMath'];
+async function tmBuildDocx(tplBuf,data,opts={}){
+  await loadScript('https://cdnjs.cloudflare.com/ajax/libs/jszip/3.10.1/jszip.min.js');
+  const zip=await JSZip.loadAsync(tplBuf); const xml=await zip.file('word/document.xml').async('string');
+  const dom=new DOMParser().parseFromString(xml,'application/xml'); const NS='http://schemas.openxmlformats.org/wordprocessingml/2006/main';
+  const E=n=>dom.createElementNS(NS,'w:'+n); const kids=(el,n)=>[...el.childNodes].filter(c=>c.localName===n);
+  const body=dom.getElementsByTagNameNS(NS,'body')[0]; const missing=[]; let lastHead='';
+  const ptext=p=>[...p.getElementsByTagNameNS(NS,'t')].map(t=>t.textContent).join('');
+  const label=k=>(TM_BY[k.replace(/^\./,'')]||{}).l||k;
+  const hint=k=>(TM_BY[k]||{}).h||'';
+  const addMiss=(k,what)=>{if(!missing.some(m=>m.k===k&&m.sec===lastHead))missing.push({k,what:what||label(k),sec:lastHead,hint:hint(k)})};
+  const hlRpr=rpr=>{const h=E('highlight');h.setAttribute('w:val','yellow');const after=[...rpr.childNodes].find(c=>RPR_AFTER_HL.includes(c.localName));after?rpr.insertBefore(h,after):rpr.appendChild(h)};
+  const mkRun=(tmplRun,text,hl)=>{const r=E('r');const rp0=tmplRun&&kids(tmplRun,'rPr')[0];const rp=rp0?rp0.cloneNode(true):E('rPr');kids(rp,'highlight').forEach(x=>rp.removeChild(x));if(hl)hlRpr(rp);if(rp.childNodes.length)r.appendChild(rp);
+    const t=E('t');t.setAttribute('xml:space','preserve');t.textContent=text;r.appendChild(t);return r};
+  const mkPara=(tmplP,text,hl)=>{const p=E('p');const pp=kids(tmplP,'pPr')[0];if(pp)p.appendChild(pp.cloneNode(true));const r0=tmplP.getElementsByTagNameNS(NS,'r')[0];
+    if(text) p.appendChild(mkRun(r0,text,hl)); return p};
+  const isHead=p=>{const ps=p.getElementsByTagNameNS(NS,'pStyle')[0];const v=ps&&ps.getAttribute('w:val')||'';return /^(Heading\d|XXX+|X+)$/i.test(v)};
+  const val=(k,ctx)=>{if(k==='.')return ctx;if(k.startsWith('.'))return ctx&&typeof ctx==='object'?ctx[k.slice(1)]:undefined;return data[k]};
+  const fmtV=v=>Array.isArray(v)?v.join('; '):(v==null?'':String(v));
+  function subst(p,ctx,ctxKey){
+    [...p.getElementsByTagNameNS(NS,'r')].forEach(r=>{const ts=kids(r,'t');if(!ts.length)return;const txt=ts.map(t=>t.textContent).join('');if(!txt.includes('{{'))return;
+      const segs=txt.split(/(\{\{\s*\.?[\w.]*\s*\}\})/);const par=r.parentNode;
+      segs.forEach(s=>{if(!s)return;const m=s.match(/^\{\{\s*(\.?[\w.]*)\s*\}\}$/);
+        if(m){const k=m[1],v=val(k,ctx);if(tmEmpty(v)){const key=k.startsWith('.')?ctxKey:k;addMiss(key,k.startsWith('.')?`${label(ctxKey)} – ${{ten:'tên đoạn',mo_ta:'mô tả',diem_dau:'điểm đầu',diem_cuoi:'điểm cuối',so_mach:'số mạch',chieu_dai:'chiều dài'}[k.slice(1)]||k}`:'');par.insertBefore(mkRun(r,`[${k.startsWith('.')?'…':label(k)}]`,true),r)}
+          else par.insertBefore(mkRun(r,fmtV(v),false),r)}
+        else par.insertBefore(mkRun(r,s,false),r)});
+      par.removeChild(r)});
+  }
+  function mdTable(lines,tmplP){
+    const rowsT=lines.filter(l=>!/^\|\s*:?-{2,}/.test(l)).map(l=>l.replace(/^\||\|$/g,'').split('|').map(c=>c.trim()));
+    const nc=Math.max(...rowsT.map(r=>r.length));const tbl=E('tbl');const pr=E('tblPr');const st=E('tblW');st.setAttribute('w:w','5000');st.setAttribute('w:type','pct');pr.appendChild(st);
+    const bd=E('tblBorders');['top','left','bottom','right','insideH','insideV'].forEach(s=>{const b=E(s);b.setAttribute('w:val','single');b.setAttribute('w:sz','4');b.setAttribute('w:space','0');b.setAttribute('w:color','000000');bd.appendChild(b)});pr.appendChild(bd);tbl.appendChild(pr);
+    const g=E('tblGrid');for(let i=0;i<nc;i++){const c=E('gridCol');c.setAttribute('w:w',String(Math.floor(9000/nc)));g.appendChild(c)}tbl.appendChild(g);
+    rowsT.forEach((cells,ri)=>{const tr=E('tr');for(let i=0;i<nc;i++){const tc=E('tc');const tp=E('tcPr');const w=E('tcW');w.setAttribute('w:w',String(Math.floor(9000/nc)));w.setAttribute('w:type','dxa');tp.appendChild(w);tc.appendChild(tp);
+      const p=E('p');const ppr=E('pPr');const jc=E('jc');jc.setAttribute('w:val','center');ppr.appendChild(jc);const sp=E('spacing');sp.setAttribute('w:before','20');sp.setAttribute('w:after','20');ppr.insertBefore(sp,jc);p.appendChild(ppr);
+      const r0=tmplP.getElementsByTagNameNS(NS,'r')[0];const run=mkRun(r0,(cells[i]||'').replace(/\*\*/g,''),false);const rp=kids(run,'rPr')[0]||run.insertBefore(E('rPr'),run.firstChild);
+      kids(rp,'b').concat(kids(rp,'bCs'),kids(rp,'i'),kids(rp,'iCs'),kids(rp,'u')).forEach(x=>rp.removeChild(x));if(ri===0){const b=E('b');rp.insertBefore(b,rp.firstChild)}
+      p.appendChild(run);tc.appendChild(p);tr.appendChild(tc)}tbl.appendChild(tr)});
+    return tbl;
+  }
+  function textBlock(marker,k){
+    const v=data[k]; const out=[];
+    if(tmEmpty(v)){addMiss(k);out.push(mkPara(marker,`[Cần bổ sung: ${label(k)}${hint(k)?' – '+hint(k):''}]`,true));return out}
+    const lines=String(v).replace(/\r/g,'').split('\n'); let tb=[];
+    const flush=()=>{if(tb.length){out.push(mdTable(tb,marker));out.push(mkPara(marker,'',false));tb=[]}};
+    lines.forEach(l=>{const s=l.trim();if(/^\|/.test(s)){tb.push(s);return}flush();if(!s)return;
+      const hl=/\[(?:cần bổ sung|thiếu|\?)[^\]]*\]/i.test(s);out.push(mkPara(marker,s.replace(/\*\*/g,''),hl));if(hl)addMiss(k,`${label(k)} – ${s.match(/\[[^\]]*\]/)[0]}`)});
+    flush(); return out;
+  }
+  const MK=/^\s*\[\[(IF|EACH|TEXT|END)\s*([\w.]*)\]\]\s*$/;
+  function process(nodes,ctx,ctxKey){
+    const out=[]; let i=0;
+    while(i<nodes.length){const n=nodes[i];
+      if(n.localName==='p'){const m=ptext(n).match(MK);
+        if(m&&m[1]==='TEXT'){out.push(...textBlock(n,m[2]));i++;continue}
+        if(m&&(m[1]==='IF'||m[1]==='EACH')){let depth=1,j=i+1;for(;j<nodes.length;j++){if(nodes[j].localName!=='p')continue;const mm=ptext(nodes[j]).match(MK);if(!mm)continue;if(mm[1]==='IF'||mm[1]==='EACH')depth++;else if(mm[1]==='END'&&--depth===0)break}
+          const inner=nodes.slice(i+1,j);
+          if(m[1]==='IF'){if(data[m[2]]) out.push(...process(inner,ctx,ctxKey))}
+          else{const arr=(data[m[2]]||[]).filter(x=>!tmEmpty(typeof x==='object'?Object.values(x).join(''):x));
+            if(!arr.length){addMiss(m[2]);const fp=inner.find(x=>x.localName==='p');if(fp)out.push(mkPara(fp,`[Cần bổ sung: ${label(m[2])}${hint(m[2])?' – '+hint(m[2]):''}]`,true))}
+            arr.forEach(it=>out.push(...process(inner.map(x=>x.cloneNode(true)),it,m[2])))}
+          i=j+1;continue}
+        if(m&&m[1]==='END'){i++;continue}
+        if(isHead(n)){const t=ptext(n).trim();if(t)lastHead=t}
+        subst(n,ctx,ctxKey);out.push(n);i++;continue}
+      if(n.localName==='tbl'){[...n.getElementsByTagNameNS(NS,'p')].forEach(p=>subst(p,ctx,ctxKey))}
+      out.push(n);i++}
+    return out;
+  }
+  const sect=kids(body,'sectPr')[0]; const nodes=[...body.childNodes].filter(n=>n.nodeType===1&&n!==sect);
+  const res=process(nodes,null,'');
+  nodes.forEach(n=>{if(n.parentNode===body)body.removeChild(n)}); res.forEach(n=>body.insertBefore(n,sect||null));
+  // bảng danh mục số liệu cần bổ sung
+  const extra=(opts.thieu||[]).filter(t=>t&&t.noi_dung&&!missing.some(m=>m.k===t.khoa));
+  if(missing.length||extra.length){
+    const tmplP=res.find(n=>n.localName==='p'&&!isHead(n))||res[0];
+    const br=E('p');const brr=E('r');const b=E('br');b.setAttribute('w:type','page');brr.appendChild(b);br.appendChild(brr);body.insertBefore(br,sect||null);
+    const h=mkPara(tmplP,'DANH MỤC SỐ LIỆU CẦN CẤP BỔ SUNG',false);const hr=kids(h,'r')[0];const hrp=kids(hr,'rPr')[0]||hr.insertBefore(E('rPr'),hr.firstChild);hrp.insertBefore(E('b'),hrp.firstChild);
+    const hpp=kids(h,'pPr')[0]||h.insertBefore(E('pPr'),h.firstChild);[...hpp.childNodes].forEach(c=>{if(c.localName==='numPr'||c.localName==='ind')hpp.removeChild(c)});setJc(dom,NS,hpp,'center');
+    body.insertBefore(h,sect||null);
+    body.insertBefore(mkPara(tmplP,`(Các vị trí tô vàng trong thuyết minh. Xuất từ phần mềm ngày ${new Date().toLocaleDateString('vi-VN')}.)`,false),sect||null);
+    const lines=['| STT | Nội dung cần bổ sung | Mục trong thuyết minh | Tài liệu / đơn vị đề nghị cung cấp |','|---|---|---|---|'];
+    let n=0;const cl=s=>String(s||'').replace(/\|/g,'/').replace(/\n/g,' ');
+    missing.forEach(m=>lines.push(`| ${++n} | ${cl(m.what)} | ${cl(m.sec)} | ${cl(m.hint)} |`));
+    extra.forEach(t=>lines.push(`| ${++n} | ${cl(t.noi_dung)} | ${cl((TM_BY[t.khoa]||{}).g||'')} | ${cl(t.de_nghi)} |`));
+    body.insertBefore(mdTable(lines,tmplP),sect||null);
+  }
+  zip.file('word/document.xml',new XMLSerializer().serializeToString(dom));
+  // tiêu đề trang / chân trang: thay {{trường}}
+  for(const fn of Object.keys(zip.files).filter(n=>/^word\/(header|footer)\d*\.xml$/.test(n))){let x=await zip.file(fn).async('string');
+    if(!x.includes('{{'))continue; x=x.replace(/\{\{\s*([\w]+)\s*\}\}/g,(m,k)=>{const v=data[k];return String(tmEmpty(v)?'['+label(k)+']':fmtV(v)).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;')});zip.file(fn,x)}
+  const blob=await zip.generateAsync({type:'blob',mimeType:'application/vnd.openxmlformats-officedocument.wordprocessingml.document'});
+  return {blob,missing:missing.length+extra.length};
+}
+
+// ---- Giao diện tab Thuyết minh
+let tmFilesMem=null, tmAI=null;
+async function renderTm(pane){
+  const tm=tmState(), d=tmData(), dis=canWrite?'':'disabled';
+  if(tmFilesMem===null||tmFilesMem.pid!==curId){tmFilesMem={pid:curId,list:await tmFilesGet()}; if(tab!=='tm')return}
+  const files=tmFilesMem.list;
+  const nMiss=TM_F.filter(f=>tmCond(tm,f.c)&&tmEmpty(d[f.k])).length;
+  const groups=[...new Set(TM_F.filter(f=>tmCond(tm,f.c)).map(f=>f.g))];
+  const fieldHtml=f=>{const v=tm.f[f.k];const ph=f.k in d&&!(f.k in tm.f)&&!tmEmpty(d[f.k])?esc(fmtPh(d[f.k])):'';
+    const miss=tmEmpty(d[f.k]);const lab=`<label class="tml">${esc(f.l)}${f.ai?' <span class="tmai" title="AI có thể viết/điền từ tài liệu">AI</span>':''}${f.h?`<small>${esc(f.h)}</small>`:''}</label>`;
+    if(f.t==='s') return `<div class="tmf ${miss?'miss':''}">${lab}<input ${dis} data-tf="${f.k}" value="${esc(v??'')}" placeholder="${ph}"></div>`;
+    if(f.t==='a') return `<div class="tmf ${miss?'miss':''}">${lab}<textarea ${dis} data-tf="${f.k}" rows="${Math.min(14,Math.max(3,String(v||'').split('\n').length+1))}" placeholder="Viết hoặc dùng AI đọc tài liệu. Bảng: mỗi dòng bắt đầu bằng |">${esc(v||'')}</textarea></div>`;
+    if(f.t==='l') return `<div class="tmf ${miss?'miss':''}">${lab}<textarea ${dis} data-tf="${f.k}" data-list="1" rows="${Math.min(12,Math.max(3,(v||[]).length+1))}" placeholder="Mỗi dòng một mục">${esc((v||[]).join('\n'))}</textarea></div>`;
+    if(f.t==='d'){const ds=v||[];return `<div class="tmf ${miss?'miss':''}">${lab}<table class="lk tmd"><thead><tr><th>Đoạn</th><th>Mô tả</th><th>Điểm đầu</th><th>Điểm cuối</th><th>Số mạch</th><th>Dài (km)</th><th></th></tr></thead><tbody>
+      ${ds.map((x,i)=>`<tr>${['ten','mo_ta','diem_dau','diem_cuoi','so_mach','chieu_dai'].map(c=>`<td><input ${dis} data-dz="${i}" data-c="${c}" value="${esc(x[c]||'')}"></td>`).join('')}<td><button class="xdel" ${dis} data-dzx="${i}">×</button></td></tr>`).join('')}</tbody></table>
+      ${canWrite?'<button class="lnk" id="tmDzAdd">+ thêm đoạn tuyến</button>':''}</div>`}
+  };
+  pane.innerHTML=`<div class="tmwrap">
+   <div class="tmbar"><label>Loại dự án</label><select ${dis} id="tmLoai">${Object.entries(TM_LOAI).map(([k,v])=>`<option value="${k}" ${tm.loai===k?'selected':''}>${v}</option>`).join('')}</select>
+     <label>Mẫu thuyết minh</label><select id="tmMau">${(()=>{const all=tmAllMau();const fit=all.filter(m=>m.loai===tm.loai),other=all.filter(m=>m.loai!==tm.loai);
+        const o=m=>`<option value="${esc(m.id)}" ${tm.mau===m.id?'selected':''}>[${esc(m.gd||'')}] ${esc(m.ten)}${m.kind==='duan'?' · dự án mẫu (AI)':''}</option>`;
+        return `<optgroup label="Đúng loại: ${esc(TM_LOAI[tm.loai||'dz_tba'])}">${fit.map(o).join('')}</optgroup>${other.length?`<optgroup label="Loại khác">${other.map(o).join('')}</optgroup>`:''}`})()}</select>
+     <button id="tmMauAdd" title="Thêm file thuyết minh mẫu (dự án đã làm) dùng chung cho cả tổ">+ Thêm mẫu…</button>${(()=>{const m=tmLib().find(x=>x.id===tm.mau);return m&&(isAdmin()||m.by===me?.id)?'<button id="tmMauDel">Xoá mẫu</button>':''})()}
+     <span class="tmcount ${nMiss?'warn':''}" style="margin-left:auto">${nMiss?`Còn ${nMiss} mục trống`:'Đã đủ các mục'}</span>
+     <button class="pri" id="tmExport">⤓ Xuất thuyết minh (Word)</button></div>
+   <div id="tmProg"></div>
+   ${(()=>{const m=tmAllMau().find(x=>x.id===tm.mau);return m&&m.kind==='duan'?`<div class="warnbox" style="margin-bottom:10px">Mẫu <b>${esc(m.ten)}</b> là thuyết minh của dự án đã làm: khi xuất, AI sẽ đọc tài liệu dự án mới (bước 1) và số liệu đã khai báo (bước 3) rồi viết lại từng đoạn, giữ bố cục và định dạng của mẫu. Cần khoá API ở bước 2. Mất vài phút tuỳ độ dài mẫu.</div>`:''})()}
+   <div class="tmstep"><h4>1. Tài liệu đầu vào <small>(phương án đầu tư, văn bản thoả thuận, quyết định… – file PDF)</small></h4>
+     <div class="tmfiles">${files.length?files.map((f,i)=>`<div class="tmfile"><b>${esc(f.name)}</b> <small>${f.n||'?'} trang · ${f.text?Math.round(f.text.length/1000)+'k ký tự':'không đọc được chữ'}${f.text&&f.n&&f.text.length/f.n<80?' · <span style="color:var(--warn)">có thể là bản scan – chỉ AI đọc được</span>':''}</small> <button class="xdel" data-fx="${i}" title="Bỏ file">×</button></div>`).join(''):'<div class="hint">Chưa có tài liệu. File chỉ lưu trên máy này để chạy AI, không tải lên máy chủ.</div>'}</div>
+     <div class="tmrow"><input type="file" id="tmF" multiple accept=".pdf,.txt" ${dis}><button ${dis||(!files.length?'disabled':'')} id="tmRegex">Đọc &amp; tự điền (không dùng AI)</button><button ${dis} id="tmTK" title="Chiều dài, dây, cột, móng, tiếp địa từ bảng kê">Lấy số liệu từ bảng kê</button></div></div>
+   <div class="tmstep"><h4>2. AI kiểm tra &amp; hoàn thiện <small>(Google Gemini – gói miễn phí)</small></h4>
+     <div class="tmrow"><label>Khoá API</label><input id="tmKey" type="password" value="${esc(gemKey())}" placeholder="Dán khoá API lấy tại aistudio.google.com" style="width:300px"><label>Mô hình</label><select id="tmModel">${gemModel()?`<option>${esc(gemModel())}</option>`:'<option value="">(bấm Tải danh sách)</option>'}</select><button id="tmModels">Tải danh sách</button>
+       <button class="pri" id="tmAI" ${dis||(!files.length?'disabled':'')}>Chạy AI đọc tài liệu</button></div>
+     <p class="hint">Lấy khoá miễn phí tại <b>aistudio.google.com → Get API key</b> (đăng nhập Google, không cần thẻ). Khoá chỉ lưu trên trình duyệt này. Lưu ý: ở gói miễn phí, Google có thể dùng nội dung gửi lên để cải thiện dịch vụ – không gửi tài liệu mật.</p>
+     <div id="tmAIres"></div></div>
+   <div class="tmstep"><h4>3. Số liệu thuyết minh <small>(ô viền vàng: còn thiếu – sẽ tô vàng trong file Word và liệt kê ở bảng "Danh mục số liệu cần cấp bổ sung" cuối file)</small></h4>
+     ${groups.map(g=>`<div class="tmg"><div class="lhd">${esc(g)}</div>${TM_F.filter(f=>f.g===g&&tmCond(tm,f.c)).map(fieldHtml).join('')}</div>`).join('')}</div>
+  </div>`;
+  const save=()=>{scheduleSave()};
+  const $p=s=>pane.querySelector(s);
+  $p('#tmLoai').onchange=e=>{tm.loai=e.target.value;save();renderTm(pane)};
+  $p('#tmMau').onchange=e=>{tm.mau=e.target.value;save();renderTm(pane)};
+  $p('#tmMauAdd').onclick=()=>tmAddMauDialog(id=>{tm.mau=id;save();setTimeout(()=>renderTm(pane),600)});
+  const md=$p('#tmMauDel');if(md)md.onclick=async()=>{const m=tmLib().find(x=>x.id===tm.mau);if(!m||!confirm('Xoá mẫu “'+m.ten+'” khỏi thư viện của tổ?'))return;await tmLibDel(m.id);tm.mau=TM_MAU[0].id;save();setTimeout(()=>renderTm(pane),600)};
+  const W0=$p('.tmwrap');
+  W0.addEventListener('input',e=>{const el=e.target;
+    if(el.dataset.tf){const f=TM_BY[el.dataset.tf];tm.f[f.k]=el.dataset.list?el.value.split('\n').map(s=>s.trim()).filter(Boolean):el.value;el.closest('.tmf').classList.toggle('miss',tmEmpty(tmData()[f.k]));save()}
+    if(el.dataset.dz!=null){const ds=tm.f.dz_doan||(tm.f.dz_doan=[]);(ds[+el.dataset.dz]||(ds[+el.dataset.dz]={}))[el.dataset.c]=el.value;save()}});
+  W0.addEventListener('click',e=>{const x=e.target.closest('[data-dzx]');if(x){tm.f.dz_doan.splice(+x.dataset.dzx,1);save();renderTm(pane);return}
+    const fx=e.target.closest('[data-fx]');if(fx){files.splice(+fx.dataset.fx,1);tmFilesSet(files);renderTm(pane)}});
+  const dza=$p('#tmDzAdd');if(dza)dza.onclick=()=>{(tm.f.dz_doan||(tm.f.dz_doan=[])).push({ten:'Đoạn '+((tm.f.dz_doan.length)+1)});save();renderTm(pane)};
+  $p('#tmF').onchange=async e=>{const fl=[...e.target.files];if(!fl.length)return;toast('Đang đọc tài liệu…');
+    for(const f of fl){const buf=await f.arrayBuffer();let text='',n=0;
+      try{if(/\.pdf$/i.test(f.name)){const r=await pdfText(buf);text=r.pages.map((t,i)=>`[Trang ${i+1}]\n${t}`).join('\n');n=r.n}else{text=new TextDecoder().decode(buf);n=1}}catch(err){toast('Không đọc được '+f.name+': '+err.message)}
+      const i=files.findIndex(x=>x.name===f.name);const rec={name:f.name,type:f.type||'application/pdf',buf,text,n};if(i>=0)files[i]=rec;else files.push(rec)}
+    await tmFilesSet(files);renderTm(pane);toast(`Đã đọc ${fl.length} tài liệu`)};
+  $p('#tmRegex').onclick=()=>{const got=tmRegex(files);let n=0;Object.entries(got).forEach(([k,v])=>{if(TM_BY[k]&&tmCond(tm,TM_BY[k].c)&&tmEmpty(tm.f[k])){tm.f[k]=v;n++}});save();renderTm(pane);toast(n?`Đã điền ${n} mục từ tài liệu – kiểm tra lại`:'Không tìm thêm được số liệu (thử dùng AI ở bước 2)')};
+  $p('#tmTK').onclick=()=>{const got=tmFromTongKe();let n=0;Object.entries(got).forEach(([k,v])=>{if(tmEmpty(tm.f[k])){tm.f[k]=v;n++}});save();renderTm(pane);toast(n?`Đã lấy ${n} mục từ bảng kê`:'Các mục đã có dữ liệu (xoá ô để lấy lại)')};
+  $p('#tmKey').onchange=e=>{try{localStorage.setItem('tk_gem_key',e.target.value.trim())}catch(err){}};
+  $p('#tmModel').onchange=e=>{try{localStorage.setItem('tk_gem_model',e.target.value)}catch(err){}};
+  $p('#tmModels').onclick=async()=>{const key=$p('#tmKey').value.trim();if(!key){toast('Dán khoá API trước');return}try{localStorage.setItem('tk_gem_key',key)}catch(e){}
+    try{const list=await gemModels(key);if(!list.length)throw new Error('Không có mô hình nào dùng được');const def=gemModel()&&list.includes(gemModel())?gemModel():gemPickDefault(list);
+      $p('#tmModel').innerHTML=list.map(m=>`<option ${m===def?'selected':''}>${esc(m)}</option>`).join('');localStorage.setItem('tk_gem_model',def);toast(`Đã tải ${list.length} mô hình, chọn sẵn ${def}`)}catch(err){toast('Lỗi khoá API: '+err.message)}};
+  $p('#tmAI').onclick=async()=>{const box=$p('#tmAIres');box.innerHTML='<div class="hint">Đang chuẩn bị…</div>';
+    try{const r=await tmRunAI(files,m=>box.innerHTML=`<div class="hint">${esc(m)}</div>`);tmAI={res:r,at:Date.now()};renderAIres()}catch(err){box.innerHTML=`<div class="warnbox">${esc(err.message)}</div>`}};
+  $p('#tmExport').onclick=()=>tmExport();
+  if(tmAI) renderAIres();
+  function renderAIres(){const box=$p('#tmAIres');if(!box||!tmAI)return;const r=tmAI.res||{};const F=r.fields||{};const cur0=tmData();
+    const keys=Object.keys(F).filter(k=>TM_BY[k]&&F[k]&&!tmEmpty(F[k].value));
+    const show=v=>{const s=Array.isArray(v)?v.map(x=>typeof x==='object'?Object.values(x).join(' / '):x).join('\n'):String(v??'');return esc(s.length>400?s.slice(0,400)+'…':s)};
+    box.innerHTML=`<div class="tmai-res"><div class="lhd">Kết quả AI <span>${keys.length} mục</span></div>
+      ${keys.length?`<table class="lk"><thead><tr><th><input type="checkbox" id="tmAll" checked></th><th>Mục</th><th>Hiện tại</th><th>AI đề xuất</th><th>Nguồn</th></tr></thead><tbody>
+      ${keys.map(k=>`<tr><td><input type="checkbox" data-ak="${k}" ${tmEmpty(cur0[k])?'checked':''}></td><td>${esc(TM_BY[k].l)}</td><td class="tmv">${tmEmpty(cur0[k])?'<i style="color:var(--mute)">trống</i>':show(cur0[k])}</td><td class="tmv">${show(F[k].value)}</td><td><small>${esc(F[k].nguon||'')}</small></td></tr>`).join('')}</tbody></table>
+      ${canWrite?'<button class="pri" id="tmApply">Áp dụng các mục đã chọn</button>':''}`:'<div class="hint">AI không tìm thêm được số liệu.</div>'}
+      ${(r.mau_thuan||[]).length?`<div class="lhd" style="margin-top:10px">Mâu thuẫn giữa số liệu đang có và tài liệu <span>${r.mau_thuan.length}</span></div><ul class="tmul">${r.mau_thuan.map(x=>`<li><b>${esc((TM_BY[x.khoa]||{}).l||x.khoa||'')}</b>: đang có “${esc(x.hien_tai||'')}”, tài liệu ghi “${esc(x.tai_lieu||'')}” <small>(${esc(x.nguon||'')})</small></li>`).join('')}</ul>`:''}
+      ${(r.thieu||[]).length?`<div class="lhd" style="margin-top:10px">Số liệu tài liệu chưa có – cần cấp thêm <span>${r.thieu.length}</span></div><ul class="tmul">${r.thieu.map(x=>`<li>${esc(x.noi_dung||'')}${x.de_nghi?` → <i>${esc(x.de_nghi)}</i>`:''}</li>`).join('')}</ul>`:''}</div>`;
+    const all=box.querySelector('#tmAll');if(all)all.onchange=e=>box.querySelectorAll('[data-ak]').forEach(c=>c.checked=e.target.checked);
+    const ap=box.querySelector('#tmApply');if(ap)ap.onclick=()=>{let n=0;box.querySelectorAll('[data-ak]:checked').forEach(c=>{const k=c.dataset.ak,f=TM_BY[k];let v=F[k].value;
+        if(f.t==='l'&&!Array.isArray(v))v=String(v).split('\n').filter(Boolean);if(f.t==='d'&&!Array.isArray(v))return;if((f.t==='s'||f.t==='a')&&typeof v!=='string')v=Array.isArray(v)?v.join('\n'):String(v);
+        tm.f[k]=v;n++});tm.thieu=r.thieu||[];save();renderTm(pane);toast(`Đã áp dụng ${n} mục`)};
+  }
+}
+function fmtPh(v){return Array.isArray(v)?v.join('; '):String(v)}
+async function tmExport(){
+  const tm=tmState(); const m=tmAllMau().find(x=>x.id===tm.mau)||tmAllMau()[0];
+  const prog=t=>{const el=document.getElementById('tmProg');if(el)el.innerHTML=t?`<div class="tmprog">⏳ ${esc(t)}</div>`:''};
+  let buf=null; try{buf=await tmLibLoad(m)}catch(e){}
+  if(!buf){buf=await new Promise(res=>{modal(`<h3>Chọn file mẫu thuyết minh</h3><p class="hint">Không tải được mẫu <b>${esc(m.ten)}</b>${m.builtin?` (cần tải thư mục <b>mau</b> lên GitHub cùng index.html)`:''}. Tạm thời chọn file mẫu trên máy:</p><input type="file" id="tplF" accept=".docx">`,
+      async bg=>{const f=bg.querySelector('#tplF').files[0];if(!f){showErr(bg,'Chọn file mẫu .docx');return false}res(await f.arrayBuffer())},'Dùng mẫu này')})}
+  if(!buf) return;
+  const data=tmData(); const btn=document.getElementById('tmExport'); if(btn)btn.disabled=true;
+  try{let out;
+    if(m.kind==='duan'){const files=(tmFilesMem&&tmFilesMem.pid===curId)?tmFilesMem.list:await tmFilesGet();
+      out=await tmConvertSample(buf,data,files,prog);
+      toast(`AI đã viết lại ${out.nr} đoạn, bỏ ${out.nd} đoạn không áp dụng${out.missing?`, ${out.missing} chỗ tô vàng cần bổ sung`:''}`)}
+    else{prog('Đang tạo thuyết minh…');out=await tmBuildDocx(buf,data,{thieu:tm.thieu||[]});toast(out.missing?`Đã xuất thuyết minh – còn ${out.missing} mục tô vàng cần bổ sung`:'Đã xuất thuyết minh đầy đủ')}
+    const a=document.createElement('a');a.href=URL.createObjectURL(out.blob);
+    a.download=`${(m.ten||'Thuyet minh').replace(/[\\/:*?"<>|]/g,'-')} - ${String(data.ten_ct||cur.name||'du an').replace(/[\\/:*?"<>|]/g,'-').slice(0,80)}.docx`;
+    document.body.appendChild(a);a.click();setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove()},1500);
+  }catch(err){toast('Lỗi tạo file: '+err.message)}
+  finally{prog('');if(btn)btn.disabled=false}
+}
+
+/* ---- Thư viện mẫu thuyết minh (dùng chung cả tổ, lưu trên Firebase) ---- */
+// mẫu loại "truong": file Word có {{trường}}/[[khối]]; loại "duan": thuyết minh hoàn chỉnh của một dự án đã làm → AI chuyển sang dự án mới
+const TM_GD=['BCNCKT','TKKT','TKBVTC','Khác'];
+const TM_LIB_PATH=()=>DATA_ROOT+'/mau-thuyet-minh.json';
+const TM_PART_DIR=()=>DATA_ROOT+'/mau';
+function tmLib(){try{const e=fsCache.get(TM_LIB_PATH());return e?(JSON.parse(e.content).items||[]):[]}catch(e){return []}}
+async function tmLibSave(items){const fh=await dirH.getFileHandle('mau-thuyet-minh.json',{create:true});await writeJson(fh,{items})}
+function tmAllMau(){return [...TM_MAU.map(m=>({...m,kind:'truong',loai:'dz_tba',gd:'BCNCKT',builtin:true})),...tmLib()]}
+async function tmLibAdd(file,meta){
+  const buf=await file.arrayBuffer(); const b=b64(buf); const CH=700000; const n=Math.ceil(b.length/CH); const id='m'+uid();
+  for(let i=0;i<n;i++){const p=`${TM_PART_DIR()}/${id}.part${i}`;await fdb.collection('files').doc(docId(p)).set({path:p,dir:TM_PART_DIR(),content:b.slice(i*CH,(i+1)*CH),mtime:Date.now(),by:fbUser?fbUser.uid:''})}
+  const items=tmLib(); items.push({id,ten:meta.ten,loai:meta.loai,gd:meta.gd,kind:meta.kind,file:file.name,size:buf.byteLength,parts:n,by:me?.id||'',byName:myName,at:Date.now()});
+  await tmLibSave(items); return id;
+}
+async function tmLibDel(id){const items=tmLib();const it=items.find(x=>x.id===id);if(!it)return;
+  for(let i=0;i<(it.parts||1);i++){try{await fdb.collection('files').doc(docId(`${TM_PART_DIR()}/${id}.part${i}`)).delete()}catch(e){}}
+  await tmLibSave(items.filter(x=>x.id!==id))}
+async function tmLibLoad(it){
+  if(it.builtin){const r=await fetch(it.file,{cache:'no-cache'});if(!r.ok)throw new Error('Không tải được mẫu '+it.file);return await r.arrayBuffer()}
+  let s='';for(let i=0;i<(it.parts||1);i++){const d=await fdb.collection('files').doc(docId(`${TM_PART_DIR()}/${it.id}.part${i}`)).get();if(!d.exists)throw new Error('Thiếu dữ liệu mẫu');s+=d.data().content||''}
+  const bin=atob(s);const u=new Uint8Array(bin.length);for(let i=0;i<bin.length;i++)u[i]=bin.charCodeAt(i);return u.buffer;
+}
+function tmAddMauDialog(after){
+  const bg=modal(`<h3>Thêm mẫu thuyết minh</h3>
+    <p class="hint">Chọn file Word (.docx). Có 2 kiểu:<br>• <b>Thuyết minh của dự án đã làm</b> (cùng loại, cùng giai đoạn): AI đọc tài liệu dự án mới rồi viết lại từng đoạn, giữ nguyên bố cục và định dạng; phần chung giữ nguyên; chỗ thiếu số liệu tô vàng.<br>• <b>Mẫu có trường</b>: file đã đặt sẵn {{tên_trường}} và [[IF …]] / [[EACH …]] / [[TEXT …]] như mẫu có sẵn của phần mềm.</p>
+    <label>File Word mẫu</label><input type="file" id="am_f" accept=".docx">
+    <label>Tên mẫu</label><input id="am_ten" placeholder="VD: TKBVTC – Thuyết minh TBA 110kV (theo dự án Vĩnh Khúc)">
+    <div style="display:flex;gap:10px"><div style="flex:1"><label>Loại dự án</label><select id="am_loai">${Object.entries(TM_LOAI).map(([k,v])=>`<option value="${k}">${v}</option>`).join('')}</select></div>
+      <div style="flex:1"><label>Giai đoạn</label><select id="am_gd">${TM_GD.map(g=>`<option>${g}</option>`).join('')}</select></div></div>
+    <label>Kiểu mẫu</label><select id="am_kind"><option value="duan">Thuyết minh của dự án đã làm (AI chuyển sang dự án mới)</option><option value="truong">Mẫu có trường {{…}}</option></select>`,
+  async bg=>{const f=bg.querySelector('#am_f').files[0];const ten=bg.querySelector('#am_ten').value.trim();
+    if(!f){showErr(bg,'Chọn file .docx');return false} if(!ten){showErr(bg,'Đặt tên mẫu');return false}
+    if(f.size>8e6){showErr(bg,'File lớn quá 8 MB – hãy bỏ bớt hình ảnh / bìa trước khi làm mẫu');return false}
+    try{const id=await tmLibAdd(f,{ten,loai:bg.querySelector('#am_loai').value,gd:bg.querySelector('#am_gd').value,kind:bg.querySelector('#am_kind').value});toast('Đã thêm mẫu “'+ten+'” – cả tổ dùng được');after&&after(id)}catch(e){showErr(bg,'Lỗi lưu mẫu: '+e.message);return false}
+  },'Lưu mẫu');
+  bg.querySelector('#am_f').onchange=async e=>{const f=e.target.files[0];if(!f)return;if(!bg.querySelector('#am_ten').value)bg.querySelector('#am_ten').value=f.name.replace(/\.docx$/i,'');
+    try{await loadScript('https://cdnjs.cloudflare.com/ajax/libs/jszip/3.10.1/jszip.min.js');const z=await JSZip.loadAsync(await f.arrayBuffer());const x=await z.file('word/document.xml').async('string');
+      if(/\{\{[\w.]+\}\}|\[\[(IF|EACH|TEXT)/.test(x.replace(/<[^>]+>/g,'')))bg.querySelector('#am_kind').value='truong'}catch(err){}};
+}
+
+/* ---- Chuyển thuyết minh dự án cũ → dự án mới (AI viết lại từng đoạn) ---- */
+async function gemCall(parts,onMsg,tries=4){
+  const key=gemKey(),model=gemModel(); if(!key)throw new Error('Chưa nhập khoá API Gemini (bước 2).'); if(!model)throw new Error('Chưa chọn mô hình AI (bước 2).');
+  for(let t=0;t<tries;t++){
+    const r=await fetch(GEM+'models/'+encodeURIComponent(model)+':generateContent',{method:'POST',headers:{'Content-Type':'application/json','x-goog-api-key':key},
+      body:JSON.stringify({contents:[{role:'user',parts}],generationConfig:{temperature:0.2,responseMimeType:'application/json'}})});
+    const j=await r.json().catch(()=>({}));
+    if(r.status===429||r.status===503){const w=20+t*20;onMsg&&onMsg(`AI đang giới hạn lượt gọi, chờ ${w} giây…`);await new Promise(s=>setTimeout(s,w*1000));continue}
+    if(!r.ok)throw new Error((j.error&&j.error.message)||('Lỗi '+r.status));
+    const txt=(j.candidates&&j.candidates[0]&&j.candidates[0].content&&j.candidates[0].content.parts||[]).map(p=>p.text||'').join('');
+    try{return JSON.parse(txt.replace(/^```(?:json)?\s*|\s*```$/g,''))}catch(e){if(t===tries-1)throw new Error('AI trả về dữ liệu không đọc được');}
+  }
+  throw new Error('AI bận, thử lại sau ít phút');
+}
+// tổng hợp dữ kiện dự án mới từ tài liệu (một lần, lưu lại trong dự án)
+async function tmDukien(files,onMsg){
+  const parts=[{text:`Bạn là kỹ sư tư vấn thiết kế lưới điện. Đọc toàn bộ tài liệu của DỰ ÁN MỚI đính kèm và lập "hồ sơ dữ kiện" đầy đủ nhất có thể để dùng viết thuyết minh: tên công trình, địa điểm, chủ đầu tư, các văn bản pháp lý (số, ngày, cơ quan, trích yếu), mục tiêu, quy mô đường dây (các đoạn, điểm đầu/cuối, số mạch, chiều dài, dây dẫn, dây chống sét, cách điện, cột, móng, tiếp địa), quy mô trạm (sơ đồ, số ngăn, MBA, công nghệ, trung áp), hiện trạng lưới và phụ tải (giữ nguyên các bảng số liệu), quy hoạch, sự cần thiết, cân bằng công suất, kết quả tính toán, điều kiện tự nhiên (địa hình, địa chất, khí hậu, vùng gió…), giải phóng mặt bằng, tổng mức đầu tư, tiến độ, tổ chức thực hiện… CHỈ ghi những gì có trong tài liệu, ghi rõ nguồn (file, trang). Trả JSON {"du_kien":"<văn bản markdown, có thể dài>"}.`}];
+  let total=0;
+  for(const f of files){if(f.type==='application/pdf'&&f.buf&&total+f.buf.byteLength<15e6){parts.push({text:`--- Tài liệu: ${f.name} ---`});parts.push({inline_data:{mime_type:'application/pdf',data:b64(f.buf)}});total+=f.buf.byteLength}
+    else if(f.text)parts.push({text:`--- Tài liệu: ${f.name} ---\n${f.text.slice(0,300000)}`})}
+  onMsg&&onMsg('AI đang đọc tài liệu dự án mới…');
+  const r=await gemCall(parts,onMsg); return String(r.du_kien||'');
+}
+async function tmConvertSample(tplBuf,data,files,onMsg){
+  await loadScript('https://cdnjs.cloudflare.com/ajax/libs/jszip/3.10.1/jszip.min.js');
+  const tm=tmState();
+  if(!tm.dukien||tm.dukienAt!==JSON.stringify(files.map(f=>f.name))){
+    if(files.length){tm.dukien=await tmDukien(files,onMsg);tm.dukienAt=JSON.stringify(files.map(f=>f.name));scheduleSave()}else tm.dukien='';
+  }
+  const zip=await JSZip.loadAsync(tplBuf); const xml=await zip.file('word/document.xml').async('string');
+  const dom=new DOMParser().parseFromString(xml,'application/xml'); const NS='http://schemas.openxmlformats.org/wordprocessingml/2006/main';
+  const E=n=>dom.createElementNS(NS,'w:'+n); const kids=(el,n)=>[...el.childNodes].filter(c=>c.localName===n);
+  const body=dom.getElementsByTagNameNS(NS,'body')[0];
+  const ptext=p=>[...p.getElementsByTagNameNS(NS,'t')].map(t=>t.textContent).join('');
+  const inSdt=el=>{for(let x=el.parentNode;x&&x!==body;x=x.parentNode)if(x.localName==='sdt')return true;return false};
+  const headLvl=p=>{const ps=p.getElementsByTagNameNS(NS,'pStyle')[0];const v=ps&&ps.getAttribute('w:val')||'';const m=v.match(/^Heading(\d)$/i);return m?+m[1]:(/^XXX+$/i.test(v)?3:0)};
+  const units=[];[...body.getElementsByTagNameNS(NS,'p')].forEach(p=>{if(inSdt(p))return;const t=ptext(p);if(!t.trim())return;
+    const inTbl=(()=>{for(let x=p.parentNode;x&&x!==body;x=x.parentNode)if(x.localName==='tc')return true;return false})();
+    const hasPic=p.getElementsByTagNameNS(NS,'drawing').length||p.getElementsByTagNameNS('urn:schemas-microsoft-com:vml','shape').length||p.getElementsByTagNameNS(NS,'object').length;
+    units.push({id:units.length,p,t,h:headLvl(p),tbl:inTbl,pic:!!hasPic})});
+  // chia nhóm theo chương, mỗi nhóm ≤ 18k ký tự
+  const chunks=[];let curC=[],len=0;
+  units.forEach(u=>{if((u.h===1&&curC.length)||len+u.t.length>18000){chunks.push(curC);curC=[];len=0}curC.push(u);len+=u.t.length+12});if(curC.length)chunks.push(curC);
+  const facts=JSON.stringify(Object.fromEntries(Object.entries(data).filter(([k,v])=>!tmEmpty(v)&&TM_BY[k])),null,1);
+  const loaiTxt=TM_LOAI[tm.loai||'dz_tba'];
+  const res={};
+  for(let ci=0;ci<chunks.length;ci++){const ch=chunks[ci];
+    onMsg&&onMsg(`AI đang viết lại phần ${ci+1}/${chunks.length}: ${(ch.find(u=>u.h)||ch[0]).t.slice(0,60)}…`);
+    const prompt=`Bạn là kỹ sư tư vấn thiết kế lưới điện. Dưới đây là một phần thuyết minh của DỰ ÁN CŨ (đã hoàn chỉnh), dùng làm mẫu. Hãy chuyển thành thuyết minh cho DỰ ÁN MỚI (loại: ${loaiTxt}).
+Với từng đoạn (theo id), trả về JSON {"<id>":{"a":"k"|"r"|"d","t":"<nội dung mới nếu a=r>"}} cho MỌI id:
+- "k" (giữ nguyên): đoạn chung không phụ thuộc dự án (quy chuẩn, tiêu chuẩn, quy định chung, phương pháp, biện pháp thi công/môi trường/an toàn chung, tiêu đề chung).
+- "r" (viết lại): đoạn có thông tin riêng của dự án cũ (tên, địa danh, văn bản, số liệu, quy mô, thiết bị, kết quả tính toán, bảng số liệu…). Viết lại theo dữ kiện dự án mới, giữ văn phong và độ dài tương đương. Chỗ nào dự án mới CHƯA CÓ số liệu thì KHÔNG dùng số liệu của dự án cũ, mà ghi trong ngoặc vuông: [cần bổ sung: <nội dung cần cung cấp>]. Ô trong bảng số liệu của dự án cũ mà dự án mới chưa có: ghi [cần bổ sung].
+- "d" (bỏ): đoạn không áp dụng cho dự án mới (VD dự án mới chỉ có trạm thì bỏ các đoạn riêng về đường dây và ngược lại; văn bản pháp lý riêng của dự án cũ không có tương ứng).
+Tuyệt đối không bịa số hiệu văn bản, ngày tháng, số liệu.
+DỮ KIỆN DỰ ÁN MỚI (số liệu đã khai báo):
+${facts}
+HỒ SƠ DỮ KIỆN TỪ TÀI LIỆU DỰ ÁN MỚI:
+${(tm.dukien||'(không có tài liệu – chỉ dùng số liệu đã khai báo)').slice(0,120000)}
+CÁC ĐOẠN CỦA PHẦN THUYẾT MINH MẪU (id | loại | nội dung):
+${ch.map(u=>`${u.id} | ${u.h?'tiêu đề':u.tbl?'ô bảng':'đoạn'} | ${u.t}`).join('\n')}`;
+    const r=await gemCall([{text:prompt}],onMsg); Object.assign(res,r||{});
+    if(ci<chunks.length-1) await new Promise(s=>setTimeout(s,4000));
+  }
+  // áp dụng vào file
+  const missing=[];let lastHead='';
+  const hlRpr=rpr=>{const h=E('highlight');h.setAttribute('w:val','yellow');const after=[...rpr.childNodes].find(c=>RPR_AFTER_HL.includes(c.localName));after?rpr.insertBefore(h,after):rpr.appendChild(h)};
+  const setText=(p,text)=>{const runs=kids(p,'r');const r0=runs[0];[...p.childNodes].forEach(c=>{if(c.localName==='r'||c.localName==='hyperlink'||c.localName==='smartTag'||c.localName==='ins'||c.localName==='del'||c.localName==='proofErr')p.removeChild(c)});
+    text.split(/(\[[^\]]*(?:cần bổ sung|thiếu)[^\]]*\])/i).forEach(seg=>{if(!seg)return;const r=E('r');const rp0=r0&&kids(r0,'rPr')[0];const rp=rp0?rp0.cloneNode(true):E('rPr');kids(rp,'highlight').forEach(x=>rp.removeChild(x));
+      const hl=/^\[[^\]]*(cần bổ sung|thiếu)/i.test(seg);if(hl){hlRpr(rp);missing.push({what:seg.replace(/^\[(cần bổ sung:?\s*)?|\]$/gi,'')||'Số liệu',sec:lastHead})}
+      if(rp.childNodes.length)r.appendChild(rp);const t=E('t');t.setAttribute('xml:space','preserve');t.textContent=seg;r.appendChild(t);p.appendChild(r)})};
+  let nr=0,nd=0;
+  units.forEach(u=>{const a=res[u.id]||res[String(u.id)];if(u.h)lastHead=u.t.trim();if(!a||a.a==='k'||!a.a)return;
+    if(a.a==='d'){nd++;if(u.tbl||u.pic){if(!u.pic)setText(u.p,'')}else if(u.p.parentNode)u.p.parentNode.removeChild(u.p);return}
+    if(a.a==='r'&&typeof a.t==='string'&&!u.pic){setText(u.p,a.t);nr++;if(u.h)lastHead=a.t}});
+  // danh mục cần bổ sung
+  const sect=kids(body,'sectPr')[0];
+  if(missing.length){const tmplP=units.find(u=>!u.h&&!u.tbl)?.p||units[0].p;
+    const mk=(text,bold,center)=>{const p=E('p');const pp=kids(tmplP,'pPr')[0];const np=pp?pp.cloneNode(true):E('pPr');[...np.childNodes].forEach(c=>{if(['numPr','ind'].includes(c.localName))np.removeChild(c)});if(center)setJc(dom,NS,np,'center');p.appendChild(np);
+      const r=E('r');const r0=tmplP.getElementsByTagNameNS(NS,'r')[0];const rp=r0&&kids(r0,'rPr')[0]?kids(r0,'rPr')[0].cloneNode(true):E('rPr');kids(rp,'highlight').forEach(x=>rp.removeChild(x));if(bold)rp.insertBefore(E('b'),rp.firstChild);r.appendChild(rp);const t=E('t');t.setAttribute('xml:space','preserve');t.textContent=text;r.appendChild(t);p.appendChild(r);return p};
+    const br=E('p');const brr=E('r');const b=E('br');b.setAttribute('w:type','page');brr.appendChild(b);br.appendChild(brr);body.insertBefore(br,sect||null);
+    body.insertBefore(mk('DANH MỤC SỐ LIỆU CẦN CẤP BỔ SUNG',true,true),sect||null);
+    body.insertBefore(mk(`(Các vị trí tô vàng trong thuyết minh. Xuất từ phần mềm ngày ${new Date().toLocaleDateString('vi-VN')}.)`,false,true),sect||null);
+    const tbl=E('tbl');const pr=E('tblPr');const w=E('tblW');w.setAttribute('w:w','5000');w.setAttribute('w:type','pct');pr.appendChild(w);const bd=E('tblBorders');['top','left','bottom','right','insideH','insideV'].forEach(s=>{const x=E(s);x.setAttribute('w:val','single');x.setAttribute('w:sz','4');x.setAttribute('w:space','0');x.setAttribute('w:color','000000');bd.appendChild(x)});pr.appendChild(bd);tbl.appendChild(pr);
+    const W3=[700,5300,3000];const g=E('tblGrid');W3.forEach(x=>{const c=E('gridCol');c.setAttribute('w:w',String(x));g.appendChild(c)});tbl.appendChild(g);
+    const row=(cells,bold)=>{const tr=E('tr');cells.forEach((c,i)=>{const tc=E('tc');const tp=E('tcPr');const cw=E('tcW');cw.setAttribute('w:w',String(W3[i]));cw.setAttribute('w:type','dxa');tp.appendChild(cw);tc.appendChild(tp);tc.appendChild(mk(String(c),bold,i===0||bold));tr.appendChild(tc)});tbl.appendChild(tr)};
+    row(['STT','Nội dung cần bổ sung','Mục trong thuyết minh'],true);
+    const seen=new Set();let n=0;missing.forEach(m=>{const k=m.what+'|'+m.sec;if(seen.has(k))return;seen.add(k);row([++n,m.what,m.sec])});
+    (tm.thieu||[]).forEach(t=>{if(t&&t.noi_dung)row([++n,t.noi_dung+(t.de_nghi?` (đề nghị: ${t.de_nghi})`:''),(TM_BY[t.khoa]||{}).g||''])});
+    body.insertBefore(tbl,sect||null);
+  }
+  zip.file('word/document.xml',new XMLSerializer().serializeToString(dom));
+  // tiêu đề trang: đổi tên dự án cũ → mới
+  const cnt={};(xml.replace(/<[^>]+>/g,'').match(/“([^”]{15,160})”/g)||[]).forEach(q=>{cnt[q]=(cnt[q]||0)+1});
+  const oldName=(Object.keys(cnt).sort((a,b)=>cnt[b]-cnt[a])[0]||'').replace(/[“”]/g,'');
+  if(oldName&&data.ten_ct&&oldName!==data.ten_ct){
+    for(const fn of Object.keys(zip.files).filter(n=>/^word\/(header|footer)\d*\.xml$/.test(n))){const hx=new DOMParser().parseFromString(await zip.file(fn).async('string'),'application/xml');let ch=0;
+      [...hx.getElementsByTagNameNS(NS,'p')].forEach(p=>{const ts=[...p.getElementsByTagNameNS(NS,'t')];const tt=ts.map(x=>x.textContent).join('');if(!tt.includes(oldName))return;ts.forEach((x,i)=>x.textContent=i?'':tt.split(oldName).join(data.ten_ct));ch++});
+      if(ch)zip.file(fn,new XMLSerializer().serializeToString(hx))}}
+  const blob=await zip.generateAsync({type:'blob',mimeType:'application/vnd.openxmlformats-officedocument.wordprocessingml.document'});
+  return {blob,missing:missing.length,nr,nd};
+}
+
 /* ---------------- Nhập mặt cắt dọc từ AutoCAD (DXF) ---------------- */
 function dxfText(buf){
   const head=new TextDecoder('latin1').decode(buf.slice(0,60000));
@@ -1023,7 +1535,7 @@ async function openProject(id){
   }catch(e){toast('Không mở được dự án: '+e.message);return}
   renderList();
   $('#work').innerHTML=`<div class="ph"></div><div class="tabs">
-    <button data-t="tk">Bảng kê theo vị trí</button><button data-t="cq">Bảng kê cáp quang</button><button data-t="tb">Thiết bị dự án</button><button data-t="lk">Liệt kê vật liệu</button><button data-t="dm">Danh mục chung</button></div>
+    <button data-t="tk">Bảng kê theo vị trí</button><button data-t="cq">Bảng kê cáp quang</button><button data-t="tb">Thiết bị dự án</button><button data-t="lk">Liệt kê vật liệu</button><button data-t="tm">Thuyết minh</button><button data-t="dm">Danh mục chung</button></div>
     <div class="pane" id="pane"></div>`;
   renderHead();
   $('#work .tabs').onclick=e=>{const b=e.target.closest('button'); if(b){tab=b.dataset.t;renderTab()}};
@@ -1211,7 +1723,7 @@ function renderTab(){
   document.querySelectorAll('#work .tabs button').forEach(b=>b.classList.toggle('on',b.dataset.t===tab));
   const pane=$('#pane'); if(!pane) return;
   if(catalog===null){pane.innerHTML='<div class="empty">Đang tải danh mục…</div>';return}
-  if(tab==='tk') renderGrid(pane); else if(tab==='cq') renderCq(pane); else if(tab==='tb') renderTb(pane); else if(tab==='lk') renderLk(pane); else renderCat(pane);
+  if(tab==='tk') renderGrid(pane); else if(tab==='cq') renderCq(pane); else if(tab==='tb') renderTb(pane); else if(tab==='lk') renderLk(pane); else if(tab==='tm') renderTm(pane); else renderCat(pane);
   if(!canWrite&&['tk','cq','tb'].includes(tab)) pane.querySelectorAll('input,select,textarea,button').forEach(el=>{el.disabled=true});
 }
 
