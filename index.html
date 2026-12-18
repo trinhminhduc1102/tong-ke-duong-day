@@ -1585,7 +1585,7 @@ async function twRender(){
      ${twHs.size?`<div class="tmrow"><label>hoặc dùng hồ sơ đã làm trên phần mềm</label><select id="twMauHs" style="width:auto;max-width:520px"><option value="">— chọn hồ sơ đã có —</option>${[...twHs.values()].filter(h=>(h.taps||[]).length).sort((a,b)=>(b.updatedAt||0)-(a.updatedAt||0)).map(h=>`<option value="${esc(h.id)}">${esc(h.name)} (${h.taps.length} tập)</option>`).join('')}</select></div>`:''}
      <div id="twMauNote"></div></div>
    <div class="tmstep"><h4>2. Tài liệu dự án mới <small>(phương án đầu tư, văn bản thoả thuận, quyết định… – PDF hoặc Word)</small></h4>
-     ${D.length?`<div class="tmfiles">${D.map((f,i)=>`<div class="tmfile"><b>${esc(f.name)}</b> <small>${f.n||'?'} trang · ${kb(f.buf.byteLength)}${f.text&&f.n&&f.text.length/f.n<80?' · <span style="color:var(--warn)">bản scan – AI vẫn đọc được</span>':''}</small> <button class="xdel" data-dx="${i}" title="Bỏ file">×</button></div>`).join('')}</div>`:'<div class="hint">Chưa có tài liệu.</div>'}
+     ${D.length?`<div class="tmfiles">${D.map((f,i)=>`<div class="tmfile"><b>${esc(f.name)}</b> <small>${f.n||'?'} trang · ${kb(f.buf.byteLength)}${twIsScan(f)?(f.ocr?` · <span style="color:#15803d">bản scan – đã đọc chữ ${Object.keys(f.ocr).length}/${f.n} trang</span>${Object.keys(f.ocr).length<f.n?` <button class="lnk" data-ocr="${i}">đọc hết ${f.n} trang</button>`:''}`:' · <span style="color:var(--warn)">bản scan – đang/chưa đọc chữ</span>'):''}</small> <button class="xdel" data-dx="${i}" title="Bỏ file">×</button></div>`).join('')}</div>`:'<div class="hint">Chưa có tài liệu.</div>'}
      <div class="tmrow"><label class="btnlike">+ Thêm tài liệu…<input type="file" id="twDoc" multiple accept=".pdf,.docx,.txt" hidden></label>${D.length?'<button id="twDocClr">Xoá hết</button>':''}</div>
      <div class="tmrow"><label>Tên dự án mới</label><input id="twTen" value="${esc(twLS('ten'))}" placeholder="để trống – tự lấy từ tài liệu" style="flex:1;min-width:280px">
        <label>Loại dự án</label><select id="twLoai" style="width:auto">${[['','Tự nhận biết từ tài liệu'],...Object.entries(TM_LOAI)].map(([k,v])=>`<option value="${k}" ${twLS('loai')===k?'selected':''}>${v}</option>`).join('')}</select></div></div>
@@ -1616,15 +1616,18 @@ async function twRender(){
     for(const tap of h.taps||[]){try{const buf=await (await twExportTap(id,tap,true,true)).arrayBuffer();TW.mau.push({path:tap.path||tap.name,name:tap.name,buf,on:true,from:h.name,len:(await docxText(buf)).length})}catch(err){toast('Lỗi tập '+tap.name+': '+err.message)}}
     await twSaveMau();TW.out=[];twRender()};
   const mc=W.querySelector('#twMauClr');if(mc)mc.onclick=()=>{TW.mau=[];twSaveMau();twRender()};
-  W.addEventListener('change',e=>{const c=e.target.closest('[data-mon]');if(c){TW.mau[+c.dataset.mon].on=c.checked;twSaveMau();twRender()}});
-  W.addEventListener('click',e=>{const x=e.target.closest('[data-dx]');if(x){TW.docs.splice(+x.dataset.dx,1);twSaveDocs();idbSet('tw:dk',null);twRender()}});
+  W.querySelector('.tmwrap').addEventListener('change',e=>{const c=e.target.closest('[data-mon]');if(c){TW.mau[+c.dataset.mon].on=c.checked;twSaveMau();twRender()}});
+  W.querySelector('.tmwrap').addEventListener('click',e=>{const x=e.target.closest('[data-dx]');if(x){TW.docs.splice(+x.dataset.dx,1);twSaveDocs();idbSet('tw:dk',null);twRender()}});
   const clr=W.querySelector('#twDocClr');if(clr)clr.onclick=()=>{TW.docs=[];twSaveDocs();idbSet('tw:dk',null);twRender()};
   W.querySelector('#twDoc').onchange=async e=>{const fl=[...e.target.files];if(!fl.length)return;toast('Đang đọc tài liệu…');
     for(const f of fl){const buf=await f.arrayBuffer();let text='',n=0,type=f.type||'';
       try{if(/\.pdf$/i.test(f.name)){const r=await pdfText(buf);text=r.pages.map((t,i)=>`[Trang ${i+1}]\n${t}`).join('\n');n=r.n;type='application/pdf'}
         else if(/\.docx$/i.test(f.name)){text=await docxText(buf);n=1}else{text=new TextDecoder().decode(buf);n=1}}catch(err){toast('Không đọc được '+f.name+': '+err.message)}
-      const i=TW.docs.findIndex(x=>x.name===f.name);const rec={name:f.name,type,buf,text,n};if(i>=0)TW.docs[i]=rec;else TW.docs.push(rec)}
-    await twSaveDocs();idbSet('tw:dk',null);twRender()};
+      const i=TW.docs.findIndex(x=>x.name===f.name);const rec={name:f.name,type,buf,text,n,rawLen:text.length};if(i>=0)TW.docs[i]=rec;else TW.docs.push(rec)}
+    await twSaveDocs();idbSet('tw:dk',null);await twRender();
+    for(const d of TW.docs.filter(d=>twIsScan(d)&&!d.ocr)){try{await twOcrDoc(d,false,t=>toast(d.name+': '+t));await twSaveDocs();TW.pairsSig='';await twRender();toast('Đã đọc chữ '+Object.keys(d.ocr).length+' trang đầu của '+d.name)}catch(err){toast('Không đọc được chữ bản scan: '+err.message)}}};
+  W.querySelector('.tmwrap').addEventListener('click',async e=>{const b=e.target.closest('[data-ocr]');if(!b)return;const d=TW.docs[+b.dataset.ocr];b.disabled=true;
+    try{await twOcrDoc(d,true,t=>{b.textContent=t});await twSaveDocs();TW.pairsSig='';toast('Đã đọc chữ toàn bộ '+d.n+' trang');twRender()}catch(err){toast('Lỗi OCR: '+err.message);b.disabled=false}});
   W.querySelector('#twTen').onchange=e=>{twLS('ten',e.target.value.trim());twRender()};
   W.querySelector('#twLoai').onchange=e=>twLS('loai',e.target.value);
   twAiBind(W);
@@ -1827,7 +1830,7 @@ async function twOpen(id,tid){
 function twHead(full){
   const h=twHs.get(TWV.id);if(!h)return;const can=twCan(h),own=twIsOwner(h);
   const head=`<div><h2>${esc(h.name)}</h2><div class="meta">Thuyết minh · người tạo: <b>${esc(memberName(ownerOf(h))||'?')}</b>${(h.nhanSu||[]).length?` · cùng sửa: ${h.nhanSu.map(x=>esc(memberName(x))).join(', ')}`:''} · cập nhật ${fmtTime(h.updatedAt)}</div></div>
-    <div class="act">${(h.od||{}).folder?`<a class="btnlike" href="${esc(h.od.folder)}" target="_blank" rel="noopener" style="text-decoration:none">📂 Mở thư mục OneDrive</a>`:''}${(h.gb||{}).folderUrl?`<a id="twBkLink" class="btnlike" href="${esc(h.gb.folderUrl)}" target="_blank" rel="noopener" style="text-decoration:none" title="Mở thư mục sao lưu trên Google Drive">📂</a>`:''}<button id="twBk" title="Sao lưu file Word các tập lên Google Drive của tổ (tự sao lưu 10 phút/lần khi có sửa)" ${can?'':'disabled'}>${twBkLabel(h)}</button><button id="twNs">👥 Nhân sự${(h.nhanSu||[]).length?' ('+h.nhanSu.length+')':''}</button>${can?'<button id="twAdd">+ Thêm tập từ quyển mẫu…</button>':''}<button id="twZipAll" class="pri">⤓ Tải cả hồ sơ (.zip)</button>${own?'<button id="twDel" class="danger">Xoá</button>':''}</div>`;
+    <div class="act">${(h.od||{}).folder?`<a class="btnlike" href="${esc(h.od.folder)}" target="_blank" rel="noopener" style="text-decoration:none">📂 Mở thư mục OneDrive</a>`:''}${(h.gb||{}).folderUrl?`<a id="twBkLink" class="btnlike" href="${esc(h.gb.folderUrl)}" target="_blank" rel="noopener" style="text-decoration:none" title="Mở thư mục sao lưu trên Google Drive">📂</a>`:''}<button id="twInfo" title="Tên dự án, bảng thay thế thông tin – áp dụng lại cho mọi tập">⚙ Thông tin dự án</button><button id="twBk" title="Sao lưu file Word các tập lên Google Drive của tổ (tự sao lưu 10 phút/lần khi có sửa)" ${can?'':'disabled'}>${twBkLabel(h)}</button><button id="twNs">👥 Nhân sự${(h.nhanSu||[]).length?' ('+h.nhanSu.length+')':''}</button>${can?'<button id="twAdd">+ Thêm tập từ quyển mẫu…</button>':''}<button id="twZipAll" class="pri">⤓ Tải cả hồ sơ (.zip)</button>${own?'<button id="twDel" class="danger">Xoá</button>':''}</div>`;
   const tabs=(h.taps||[]).map(t=>`<button data-tt="${esc(t.tid)}" class="${t.tid===TWV.tid?'on':''}">${esc(t.name.replace(/\.docx$/i,''))}</button>`).join('');
   if(full||!$('#twTabs')){$('#work').innerHTML=`<div class="ph">${head}</div>${can?'':`<div class="warnbox" style="margin:0 20px 8px"><b>Chỉ xem</b> – hồ sơ của <b>${esc(memberName(ownerOf(h))||'người khác')}</b>. Muốn sửa cùng, nhờ chủ hồ sơ thêm bạn vào <b>Nhân sự</b>. Bạn vẫn tải Word được.</div>`}${(h.gd||{}).main?`<div class="warnbox" style="margin:0 20px 8px;background:#eff6ff;border-color:#bfdbfe;color:#1e3a8a">📄 Hồ sơ này <b>đang được sửa trên Google Docs</b> – bấm <b>📄 Mở Google Docs</b> trên thanh công cụ của từng tập. Bản trong phần mềm dưới đây là bản lúc đưa lên, chỉ để tham khảo. <b>⤓ Tải cả hồ sơ (.zip)</b> lấy bản mới nhất từ Google Docs.</div>`:''}${(h.od||{}).main?`<div class="warnbox" style="margin:0 20px 8px;background:#eff6ff;border-color:#bfdbfe;color:#1e3a8a">☁ Hồ sơ này <b>đang được sửa trên OneDrive / Word Online</b> – bản trong phần mềm chỉ để tham khảo. Bấm <b>☁ Mở bằng Word Online</b> trên thanh công cụ của từng tập, hoặc <b>📂 Mở thư mục OneDrive</b>.</div>`:''}<div class="tabs" id="twTabs">${tabs}</div><div class="pane" id="twEd"></div>`;
     $('#twTabs').onclick=e=>{const b=e.target.closest('[data-tt]');if(b)twOpenTap(b.dataset.tt)}}
@@ -1838,6 +1841,7 @@ function twHead(full){
     await b.commit();h.nhanSu=list;h.editors=ed;twHead()});
   const a=$('#twAdd');if(a)a.onclick=()=>twAddTapDialog(h);
   $('#twBk').onclick=()=>twBkClick(h);
+  $('#twInfo').onclick=()=>twInfoDialog(h);
   $('#twZipAll').onclick=()=>(h.gd||{}).main?ggZip(h).catch(e=>toast('Lỗi: '+e.message)):twExportAll(h.id);
   const dl=$('#twDel');if(dl)dl.onclick=()=>modal(`<h3>Xoá hồ sơ thuyết minh?</h3><p>Xoá <b>${esc(h.name)}</b> cùng ${(h.taps||[]).length} tập và mọi chỉnh sửa. Không khôi phục được.</p><label>Gõ <b>xoa</b> để xác nhận</label><input id="f_c">`,
     async bg=>{if(bg.querySelector('#f_c').value.trim().toLowerCase()!=='xoa'){showErr(bg,'Gõ đúng chữ xoa');return false}
@@ -2380,6 +2384,66 @@ function ggSetupDialog(){
     ${isAdmin()?`<label style="margin-top:8px">Client ID</label><input id="gg_cid" value="${esc(cid||'')}" placeholder="xxxx.apps.googleusercontent.com">`:'<p class="warnbox">Nhờ <b>quản lý tổ</b> làm bước cài đặt này.</p>'}`,
     async bg=>{if(!isAdmin())return;const v=bg.querySelector('#gg_cid').value.trim();if(!/\.apps\.googleusercontent\.com$/.test(v)){showErr(bg,'Client ID phải có đuôi .apps.googleusercontent.com');return false}
       await ggCfgSave(v);toast('Đã lưu – bấm “☁ Sao lưu lên Google” và đăng nhập bằng mail chung');setTimeout(()=>{if(TWV.id)twHead()},400)},isAdmin()?'Lưu':'Đóng',isAdmin()?'Huỷ':'');
+}
+/* ================= THÔNG TIN DỰ ÁN CỦA HỒ SƠ: đổi tên, bảng thay thế, áp dụng lại cho mọi tập ================= */
+async function twHsTexts(h){const out=[];for(const tap of h.taps||[]){try{const d=(await twRef(`${TWP()}/${h.id}/${tap.tid}`).get()).data()||{};out.push(Object.values(d.t||{}).map(twTxt).join('\n'))}catch(e){}}return out}
+async function twHsDetect(h){const texts=await twHsTexts(h);const old=twOldName(texts);const o=tmRegex(texts.map(t=>({text:t})));
+  const rows=[];const add=(k,a)=>{a=(a||'').trim();if(a&&!rows.some(r=>r.a===a))rows.push({k,a,b:''})};
+  add('Tên dự án',old);add('Tên ngắn (địa danh)',twShort(old));add('Tỉnh / thành phố',twTinh(old)||o.tinh);add('Chủ đầu tư',o.chu_dau_tu);add('Đại diện CĐT / Ban QLDA',o.ban_qlda);return rows}
+async function twApplyPairsHs(h,rows,prog){
+  const P=twPairsFull(rows);if(!P.length)return 0;let total=0;
+  for(const tap of h.taps||[]){prog&&prog(`Đang thay trong ${tap.name}…`);
+    const ref=twRef(`${TWP()}/${h.id}/${tap.tid}`);const d=(await ref.get()).data()||{};const PF=await twParseFmt(await twLoadBuf(h.id,tap));const up={};let nT=0;
+    PF.units.forEach((u,i)=>{if(u.pic)return;const v=twVal(u,(d.t||{})['u'+i]);let r=v.r,n=0;const after=(v.after||[]).map(a=>({r:a.r,jc:a.jc}));
+      for(const [a,b] of P){let m;[r,m]=twReplRuns(r,a,b,true);n+=m;after.forEach(x=>{[x.r,m]=twReplRuns(x.r,a,b,true);n+=m})}
+      if(n){const nv={r,jc:v.jc};if(after.length)nv.after=after;if(v.del)nv.del=1;up['t.u'+i]=nv;nT+=n}});
+    if(nT){up.mtime=Date.now();up.by=fbUser?fbUser.uid:'';await ref.update(up);total+=nT}
+    const nn=twReplName(tap.name,P);if(nn!==tap.name){tap.name=nn;if(tap.path)tap.path=twReplName(tap.path,P)}}
+  return total;
+}
+function twInfoDialog(h){
+  const can=twCan(h);let rows=JSON.parse(JSON.stringify(h.pairs||[]));
+  const rowsHtml=()=>rows.map((r,i)=>`<tr><td><input data-k="${i}" value="${esc(r.k||'')}" placeholder="nội dung" ${can?'':'disabled'}></td><td><input data-a="${i}" value="${esc(r.a||'')}" placeholder="chữ đang có trong hồ sơ" ${can?'':'disabled'}></td><td><input data-b="${i}" value="${esc(r.b||'')}" placeholder="thay bằng" class="${r.a&&!r.b?'miss':''}" ${can?'':'disabled'}></td><td>${can?`<button class="xdel" data-d="${i}">×</button>`:''}</td></tr>`).join('')||'<tr><td colspan="4" class="hint">Chưa có dòng nào – bấm “Tự nhận tên cũ” hoặc “+ Thêm dòng”.</td></tr>';
+  const bg=modal(`<h3>⚙ Thông tin dự án</h3>
+    <label>Tên hồ sơ / tên dự án</label><input id="hi_n" value="${esc(h.name||'')}" ${can?'':'disabled'}>
+    <h4 style="margin:14px 0 4px">Bảng thay thế trong toàn bộ hồ sơ</h4>
+    <p class="hint" style="margin:0 0 6px">Cột giữa là chữ <b>đang có</b> trong các tập (tên dự án mẫu, địa danh, tỉnh…), cột phải là chữ <b>của dự án này</b>. Tự đổi cả dạng IN HOA và không dấu. Áp dụng xong, cột giữa tự cập nhật thành giá trị mới để lần sau sửa tiếp.</p>
+    <table class="lk twpair"><thead><tr><th style="width:150px">Nội dung</th><th>Đang có trong hồ sơ</th><th>Thay bằng</th><th style="width:28px"></th></tr></thead><tbody id="hi_rows">${rowsHtml()}</tbody></table>
+    ${can?`<div class="tmrow"><button id="hi_add">+ Thêm dòng</button><button id="hi_det">↻ Tự nhận tên cũ từ nội dung</button></div>`:''}
+    <div id="hi_msg" class="hint"></div>`,
+    async bg=>{if(!can)return;const name=bg.querySelector('#hi_n').value.trim()||h.name;const msg=t=>{bg.querySelector('#hi_msg').innerHTML=t};
+      rows=rows.filter(r=>r.a||r.b);
+      if(rows.some(r=>r.a&&r.b&&r.a!==r.b)&&!confirm('Thay thế trong tất cả '+(h.taps||[]).length+' tập của hồ sơ?'))return false;
+      const n=await twApplyPairsHs(h,rows.filter(r=>r.a&&r.b&&r.a!==r.b),t=>msg('⏳ '+esc(t)));
+      const nr=rows.map(r=>r.a&&r.b?{k:r.k,a:r.b,b:r.b}:r);
+      await twRef(`${TWP()}/${h.id}.json`).update({name,ten:name,pairs:nr,taps:h.taps||[],updatedAt:Date.now(),updatedBy:me?.id||''});
+      h.name=name;h.ten=name;h.pairs=nr;TWV.bkDirty=true;toast(n?`Đã thay ${n} chỗ trong hồ sơ`:'Đã lưu thông tin dự án');twRenderList();twOpen(h.id,TWV.tid)},can?'Lưu & áp dụng':'Đóng',can?'Huỷ':'');
+  const body=bg.querySelector('#hi_rows');const re=()=>{body.innerHTML=rowsHtml()};
+  body.addEventListener('input',e=>{const t=e.target;for(const k of ['k','a','b'])if(t.dataset[k]!=null){rows[+t.dataset[k]][k]=t.value;if(k==='b')t.classList.toggle('miss',!t.value&&!!rows[+t.dataset.b].a)}});
+  body.addEventListener('click',e=>{const x=e.target.closest('[data-d]');if(x){rows.splice(+x.dataset.d,1);re()}});
+  const ad=bg.querySelector('#hi_add');if(ad)ad.onclick=()=>{rows.push({k:'',a:'',b:''});re();body.querySelector(`[data-a="${rows.length-1}"]`).focus()};
+  const dt=bg.querySelector('#hi_det');if(dt)dt.onclick=async()=>{dt.disabled=true;const det=await twHsDetect(h);det.forEach(r=>{if(!rows.some(x=>x.a===r.a))rows.push(r)});
+    const nameRow=rows.find(r=>r.k==='Tên dự án');const hn=bg.querySelector('#hi_n').value.trim();if(nameRow&&!nameRow.b&&hn&&hn!=='Dự án mới'&&hn!==nameRow.a)nameRow.b=hn;re();dt.disabled=false;
+    if(!det.length)toast('Không tự nhận được – thêm dòng bằng tay')};
+  if(can&&!rows.some(r=>r.k==='Tên dự án'&&r.a))setTimeout(()=>{if(dt)dt.click()},50);
+}
+/* ================= ĐỌC PDF SCAN BẰNG OCR (Tesseract, miễn phí, chạy trên máy – không dùng AI) ================= */
+const TESS_URL='https://cdn.jsdelivr.net/npm/tesseract.js@5/dist/tesseract.min.js';
+let twOcrW=null;
+async function twOcrWorker(onMsg){if(twOcrW)return twOcrW;await loadScript(TESS_URL);onMsg&&onMsg('Đang tải bộ đọc chữ tiếng Việt (lần đầu ~15 MB)…');
+  twOcrW=await Tesseract.createWorker(['vie','eng'],1,{logger:m=>{if(m.status==='loading language traineddata'&&onMsg)onMsg('Đang tải dữ liệu tiếng Việt… '+Math.round((m.progress||0)*100)+'%')}});return twOcrW}
+async function twOcrPdf(buf,from,to,onMsg){
+  await loadScript(PDFJS+'pdf.min.js');pdfjsLib.GlobalWorkerOptions.workerSrc=PDFJS+'pdf.worker.min.js';
+  const pdf=await pdfjsLib.getDocument({data:buf.slice(0)}).promise;const W=await twOcrWorker(onMsg);const out={};to=Math.min(to,pdf.numPages);
+  for(let i=from;i<=to;i++){onMsg&&onMsg(`Đang đọc chữ trang ${i}/${to}…`);const pg=await pdf.getPage(i);const vp=pg.getViewport({scale:2});const c=document.createElement('canvas');c.width=vp.width;c.height=vp.height;
+    await pg.render({canvasContext:c.getContext('2d'),viewport:vp}).promise;const r=await W.recognize(c);out[i]=(r.data&&r.data.text||'').trim();c.width=c.height=0}
+  return out;
+}
+const twIsScan=f=>f.type==='application/pdf'&&f.n&&((f.rawLen!=null?f.rawLen:(f.text||'').length)/f.n)<80;
+async function twOcrDoc(f,all,onMsg){
+  f.ocr=f.ocr||{};const to=all?f.n:Math.min(f.n,6);const from=1;const need=[];for(let i=from;i<=to;i++)if(f.ocr[i]==null)need.push(i);if(!need.length)return;
+  const res=await twOcrPdf(f.buf,need[0],need[need.length-1],onMsg);Object.assign(f.ocr,res);
+  f.text=Object.keys(f.ocr).sort((a,b)=>a-b).map(i=>`[Trang ${i} – OCR]\n${f.ocr[i]}`).join('\n');
 }
 
 function projectForm(p){
