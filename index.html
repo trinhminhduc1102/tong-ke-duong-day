@@ -84,6 +84,25 @@ aside input{width:100%;padding:6px 8px;border:1px solid var(--line);border-radiu
 table.twt{border-collapse:collapse;width:100%;margin:8px 0;font-size:13px}table.twt td{border:1px solid #999;padding:2px 4px;vertical-align:top}table.twt .twb{text-align:left}
 .twpair input{width:100%;padding:4px 6px;font-size:13px}.twpair input.miss{border-color:#f59e0b;background:#fffbeb}.twpair td{vertical-align:middle}
 details.twai{margin-top:12px;border:1px solid var(--line);border-radius:8px;padding:8px 12px;background:var(--panel)}details.twai summary{cursor:pointer;font-weight:600}
+.twribbon{display:flex;align-items:stretch;gap:0;flex-wrap:wrap;position:sticky;top:0;z-index:5;background:#f3f2f1;border:1px solid #e1dfdd;border-radius:8px 8px 0 0;padding:4px 6px 0;font-family:"Segoe UI",system-ui,sans-serif}
+.twribbon .sp{flex:1}
+.twgrp{display:flex;align-items:center;gap:2px;padding:2px 8px 16px;border-right:1px solid #e1dfdd;position:relative;flex-wrap:nowrap}
+.twgrp:last-child{border-right:none}
+.twgl{position:absolute;bottom:1px;left:0;right:0;text-align:center;font-size:10.5px;color:#605e5c;white-space:nowrap}
+.twtb{min-width:30px;height:30px;padding:0 7px;border:1px solid transparent;background:transparent;border-radius:4px;cursor:pointer;font-size:14px;color:#323130;display:inline-flex;align-items:center;justify-content:center;gap:4px}
+.twtb:hover:not(:disabled){background:#e1dfdd;border-color:#c8c6c4}.twtb:disabled{opacity:.4;cursor:default}
+.twtb svg{width:16px;height:16px;stroke:#323130;stroke-width:1.6;fill:none}
+.twcanvas{background:#e8e8e8;border:1px solid #e1dfdd;border-top:none;padding:24px 10px 40px;overflow:auto;max-height:calc(100vh - 230px);border-radius:0 0 8px 8px}
+.twpage{background:#fff;margin:0 auto;box-shadow:0 1px 3px rgba(0,0,0,.25),0 4px 14px rgba(0,0,0,.08);color:#000;line-height:1.15;box-sizing:content-box;min-height:600px}
+.twp{outline:none;white-space:pre-wrap;word-wrap:break-word;border-radius:2px;min-height:1em}
+.twp[contenteditable]:hover{box-shadow:0 0 0 1px #dbe7f7}.twp[contenteditable]:focus{box-shadow:0 0 0 2px #9ec3f0;background:#fbfdff}
+.twp.twpic{color:#888;font-style:italic}
+.twtab{display:inline-block;min-width:36px}
+.twhdr2{border-bottom:1px dashed #b3b0ad;margin:-10px 0 18px;padding-bottom:8px;font-size:90%;color:#444;position:relative}
+.twhdr2 .twlbl{position:absolute;right:0;bottom:-18px;font:11px "Segoe UI",sans-serif;color:#2b579a;background:#e8eef7;padding:1px 6px;border-radius:0 0 3px 3px}
+table.twt2{border-collapse:collapse;width:100%;margin:6px 0}table.twt2 td{border:1px solid #000;padding:1px 5px;vertical-align:top}
+span.twfl{outline:3px solid #f97316}
+.twsel{height:28px;padding:0 4px;border:1px solid #c8c6c4;border-radius:4px;background:#fff;font-size:13px;width:auto}
 .lnk{border:0;background:none;color:var(--acc);cursor:pointer;padding:2px 0;font-size:12px}.lnk:hover{text-decoration:underline}
 tr.lxadd td{padding:2px 8px!important;border-bottom:1px solid var(--line)}
 .xdel{border:0;background:none;color:var(--mute);cursor:pointer;padding:0 4px;font-size:14px;line-height:1}.xdel:hover{color:#c0392b}.xdel:disabled{display:none}
@@ -1808,9 +1827,9 @@ async function twOpen(id,tid){
 function twHead(full){
   const h=twHs.get(TWV.id);if(!h)return;const can=twCan(h),own=twIsOwner(h);
   const head=`<div><h2>${esc(h.name)}</h2><div class="meta">Thuyết minh · người tạo: <b>${esc(memberName(ownerOf(h))||'?')}</b>${(h.nhanSu||[]).length?` · cùng sửa: ${h.nhanSu.map(x=>esc(memberName(x))).join(', ')}`:''} · cập nhật ${fmtTime(h.updatedAt)}</div></div>
-    <div class="act"><button id="twNs">👥 Nhân sự${(h.nhanSu||[]).length?' ('+h.nhanSu.length+')':''}</button>${can?'<button id="twAdd">+ Thêm tập từ quyển mẫu…</button>':''}<button id="twZipAll" class="pri">⤓ Tải cả hồ sơ (.zip)</button>${own?'<button id="twDel" class="danger">Xoá</button>':''}</div>`;
+    <div class="act">${(h.od||{}).folder?`<a class="btnlike" href="${esc(h.od.folder)}" target="_blank" rel="noopener" style="text-decoration:none">📂 Mở thư mục OneDrive</a>`:''}${(h.gb||{}).folderUrl?`<a id="twBkLink" class="btnlike" href="${esc(h.gb.folderUrl)}" target="_blank" rel="noopener" style="text-decoration:none" title="Mở thư mục sao lưu trên Google Drive">📂</a>`:''}<button id="twBk" title="Sao lưu file Word các tập lên Google Drive của tổ (tự sao lưu 10 phút/lần khi có sửa)" ${can?'':'disabled'}>${twBkLabel(h)}</button><button id="twNs">👥 Nhân sự${(h.nhanSu||[]).length?' ('+h.nhanSu.length+')':''}</button>${can?'<button id="twAdd">+ Thêm tập từ quyển mẫu…</button>':''}<button id="twZipAll" class="pri">⤓ Tải cả hồ sơ (.zip)</button>${own?'<button id="twDel" class="danger">Xoá</button>':''}</div>`;
   const tabs=(h.taps||[]).map(t=>`<button data-tt="${esc(t.tid)}" class="${t.tid===TWV.tid?'on':''}">${esc(t.name.replace(/\.docx$/i,''))}</button>`).join('');
-  if(full||!$('#twTabs')){$('#work').innerHTML=`<div class="ph">${head}</div>${can?'':`<div class="warnbox" style="margin:0 20px 8px"><b>Chỉ xem</b> – hồ sơ của <b>${esc(memberName(ownerOf(h))||'người khác')}</b>. Muốn sửa cùng, nhờ chủ hồ sơ thêm bạn vào <b>Nhân sự</b>. Bạn vẫn tải Word được.</div>`}<div class="tabs" id="twTabs">${tabs}</div><div class="pane" id="twEd"></div>`;
+  if(full||!$('#twTabs')){$('#work').innerHTML=`<div class="ph">${head}</div>${can?'':`<div class="warnbox" style="margin:0 20px 8px"><b>Chỉ xem</b> – hồ sơ của <b>${esc(memberName(ownerOf(h))||'người khác')}</b>. Muốn sửa cùng, nhờ chủ hồ sơ thêm bạn vào <b>Nhân sự</b>. Bạn vẫn tải Word được.</div>`}${(h.gd||{}).main?`<div class="warnbox" style="margin:0 20px 8px;background:#eff6ff;border-color:#bfdbfe;color:#1e3a8a">📄 Hồ sơ này <b>đang được sửa trên Google Docs</b> – bấm <b>📄 Mở Google Docs</b> trên thanh công cụ của từng tập. Bản trong phần mềm dưới đây là bản lúc đưa lên, chỉ để tham khảo. <b>⤓ Tải cả hồ sơ (.zip)</b> lấy bản mới nhất từ Google Docs.</div>`:''}${(h.od||{}).main?`<div class="warnbox" style="margin:0 20px 8px;background:#eff6ff;border-color:#bfdbfe;color:#1e3a8a">☁ Hồ sơ này <b>đang được sửa trên OneDrive / Word Online</b> – bản trong phần mềm chỉ để tham khảo. Bấm <b>☁ Mở bằng Word Online</b> trên thanh công cụ của từng tập, hoặc <b>📂 Mở thư mục OneDrive</b>.</div>`:''}<div class="tabs" id="twTabs">${tabs}</div><div class="pane" id="twEd"></div>`;
     $('#twTabs').onclick=e=>{const b=e.target.closest('[data-tt]');if(b)twOpenTap(b.dataset.tt)}}
   else{$('#work .ph').innerHTML=head;$('#twTabs').innerHTML=tabs}
   $('#twNs').onclick=()=>staffDialog(h,async list=>{const o={...h,nhanSu:list},ed=editorsOf(o),ow=ownerOf(o)||'';
@@ -1818,7 +1837,8 @@ function twHead(full){
     (h.taps||[]).forEach(t=>{b.update(twRef(`${TWP()}/${h.id}/${t.tid}`),{editors:ed});for(let i=0;i<t.parts;i++)b.update(twRef(`${TWP()}/${h.id}/${t.tid}.part${i}`),{editors:ed})});
     await b.commit();h.nhanSu=list;h.editors=ed;twHead()});
   const a=$('#twAdd');if(a)a.onclick=()=>twAddTapDialog(h);
-  $('#twZipAll').onclick=()=>twExportAll(h.id);
+  $('#twBk').onclick=()=>twBkClick(h);
+  $('#twZipAll').onclick=()=>(h.gd||{}).main?ggZip(h).catch(e=>toast('Lỗi: '+e.message)):twExportAll(h.id);
   const dl=$('#twDel');if(dl)dl.onclick=()=>modal(`<h3>Xoá hồ sơ thuyết minh?</h3><p>Xoá <b>${esc(h.name)}</b> cùng ${(h.taps||[]).length} tập và mọi chỉnh sửa. Không khôi phục được.</p><label>Gõ <b>xoa</b> để xác nhận</label><input id="f_c">`,
     async bg=>{if(bg.querySelector('#f_c').value.trim().toLowerCase()!=='xoa'){showErr(bg,'Gõ đúng chữ xoa');return false}
       TWV.busy=true;const id=h.id;twCloseView();
@@ -1949,6 +1969,418 @@ async function twReplaceBuf(buf,P){
   return {blob,n};
 }
 const twReplName=(name,P)=>{let s=name;P.forEach(([a,b])=>{s=s.split(a).join(b)});return s.replace(/[\\/:*?"<>|]/g,'-')};
+
+/* ================= TRÌNH SỬA GIỐNG WORD: trang A4, định dạng thật, thanh công cụ ================= */
+// (các hàm dưới đây thay bản đơn giản trước đó cùng tên)
+const TW_HL={yellow:'#ffff00',green:'#00ff00',cyan:'#00ffff',magenta:'#ff00ff',blue:'#0000ff',red:'#ff0000',darkBlue:'#000080',darkCyan:'#008080',darkGreen:'#008000',darkMagenta:'#800080',darkRed:'#800000',darkYellow:'#808000',darkGray:'#808080',lightGray:'#c0c0c0',black:'#000000'};
+const TW_RPR_ORDER=['rStyle','rFonts','b','bCs','i','iCs','caps','smallCaps','strike','dstrike','outline','shadow','emboss','imprint','noProof','snapToGrid','vanish','webHidden','color','spacing','w','kern','position','sz','szCs','highlight','u','effect','bdr','shd','fitText','vertAlign','rtl','cs','em','lang','eastAsianLayout','specVanish','oMath'];
+function twRgbToHl(c){c=String(c||'').trim();if(!c||/transparent|rgba\(0,\s*0,\s*0,\s*0\)|initial|inherit|none/.test(c))return '';
+  const m=c.match(/rgba?\((\d+),\s*(\d+),\s*(\d+)/);const hex=m?'#'+[m[1],m[2],m[3]].map(x=>(+x).toString(16).padStart(2,'0')).join(''):c.toLowerCase();
+  const f=Object.entries(TW_HL).find(([k,v])=>v===hex);return f?f[0]:'yellow'}
+// ---- đọc styles.xml để biết định dạng kế thừa
+async function twStylesOf(zip,NS){
+  const st={def:{r:{},p:{}},map:{}};const f=zip.file('word/styles.xml');if(!f)return st;
+  const x=new DOMParser().parseFromString(await f.async('string'),'application/xml');const k1=(el,n)=>el?[...el.childNodes].find(c=>c.localName===n):null;
+  const dd=x.getElementsByTagNameNS(NS,'docDefaults')[0];
+  if(dd){st.def.r=twRprOf(k1(k1(dd,'rPrDefault'),'rPr'));st.def.p=twPprOf(k1(k1(dd,'pPrDefault'),'pPr'))}
+  [...x.getElementsByTagNameNS(NS,'style')].forEach(s=>{const id=s.getAttribute('w:styleId');st.map[id]={type:s.getAttribute('w:type'),based:(k1(s,'basedOn')||{getAttribute:()=>null}).getAttribute('w:val'),r:twRprOf(k1(s,'rPr')),p:twPprOf(k1(s,'pPr')),def:s.getAttribute('w:default')==='1'}});
+  const eff=(id,seen=new Set())=>{const s=st.map[id];if(!s||seen.has(id))return {r:{},p:{}};seen.add(id);const b=s.based?eff(s.based,seen):{r:{},p:{}};return {r:{...b.r,...s.r},p:{...b.p,...s.p}}};
+  st.eff=eff;st.defPara=Object.keys(st.map).find(k=>st.map[k].type==='paragraph'&&st.map[k].def)||'Normal';return st;
+}
+function twOn(el){if(!el)return undefined;const v=el.getAttribute('w:val');return !(v==='0'||v==='false'||v==='none')}
+function twRprOf(r){const o={};if(!r)return o;const k=n=>[...r.childNodes].find(c=>c.localName===n);
+  let v=twOn(k('b'));if(v!==undefined)o.b=v;v=twOn(k('i'));if(v!==undefined)o.i=v;
+  const u=k('u');if(u)o.u=(u.getAttribute('w:val')||'single')!=='none';
+  const hl=k('highlight');if(hl)o.hl=hl.getAttribute('w:val')==='none'?'':hl.getAttribute('w:val');
+  const shd=k('shd');if(shd&&!o.hl){const f=shd.getAttribute('w:fill');if(f&&f!=='auto'&&!/^f{6}$/i.test(f))o.shd='#'+f}
+  const sz=k('sz');if(sz)o.sz=+sz.getAttribute('w:val');const c=k('color');if(c&&c.getAttribute('w:val')!=='auto')o.color='#'+c.getAttribute('w:val');
+  const f=k('rFonts');if(f){const a=f.getAttribute('w:ascii')||f.getAttribute('w:hAnsi');if(a)o.font=a}
+  const caps=twOn(k('caps'));if(caps!==undefined)o.caps=caps;const st=twOn(k('strike'));if(st!==undefined)o.strike=st;
+  const va=k('vertAlign');if(va)o.va=va.getAttribute('w:val');return o}
+function twPprOf(p){const o={};if(!p)return o;const k=n=>[...p.childNodes].find(c=>c.localName===n);
+  const jc=k('jc');if(jc)o.jc=jc.getAttribute('w:val');const ind=k('ind');if(ind){['left','start','right','end','firstLine','hanging'].forEach(a=>{const v=ind.getAttribute('w:'+a);if(v!=null)o[a==='start'?'left':a==='end'?'right':a]=+v})}
+  const sp=k('spacing');if(sp){['before','after','line'].forEach(a=>{const v=sp.getAttribute('w:'+a);if(v!=null)o[a]=+v});const lr=sp.getAttribute('w:lineRule');if(lr)o.lineRule=lr}
+  const ps=k('pStyle');if(ps)o.style=ps.getAttribute('w:val');return o}
+// ---- đọc tập: thêm định dạng từng run cho mỗi đoạn
+async function twParseFmt(buf){
+  const P=await twParse(buf), NS=P.NS, ST=await twStylesOf(P.zip,NS);P.ST=ST;
+  const sect=P.body.getElementsByTagNameNS(NS,'sectPr');const s0=sect[sect.length-1];
+  const g=(n,a,d)=>{const e=s0&&s0.getElementsByTagNameNS(NS,n)[0];const v=e&&e.getAttribute('w:'+a);return v?+v:d};
+  P.page={w:g('pgSz','w',11906),l:g('pgMar','left',1701),r:g('pgMar','right',1134),t:g('pgMar','top',1134)};
+  P.units.forEach(u=>{const pp=[...u.p.childNodes].find(c=>c.localName==='pPr');const dp=twPprOf(pp);const sid=dp.style||ST.defPara;const se=ST.eff(sid);
+    u.pf={...ST.def.p,...se.p,...dp};
+    const rs=[...u.p.getElementsByTagNameNS(NS,'r')].filter(r=>{for(let x=r.parentNode;x;x=x.parentNode){if(x.localName==='p')return x===u.p}return false});
+    u.rs=rs;u.runs=[];
+    rs.forEach((r,o)=>{const t=[...r.childNodes].filter(c=>c.localName==='t').map(c=>c.textContent).join('');if(!t)return;
+      const rp=[...r.childNodes].find(c=>c.localName==='rPr');const rd=twRprOf(rp);const cs=rp&&[...rp.childNodes].find(c=>c.localName==='rStyle');
+      const f={...ST.def.r,...se.r,...(cs?ST.eff(cs.getAttribute('w:val')).r:{}),...rd};
+      const last=u.runs[u.runs.length-1];const run={t,o,b:!!f.b,i:!!f.i,u:!!f.u,hl:f.hl||'',sz:f.sz||0,color:f.color||'',font:f.font||'',caps:!!f.caps,strike:!!f.strike,va:f.va||'',shd:f.shd||''};
+      if(last&&['b','i','u','hl','sz','color','font','caps','strike','va','shd'].every(k=>last[k]===run[k]))last.t+=t;else u.runs.push(run)})});
+  const dr={...ST.def.r,...ST.eff(ST.defPara).r};P.defFont=dr.font||'Times New Roman';P.defSz=dr.sz||26;
+  return P;
+}
+// giá trị đang lưu của một đoạn → {r:[runs],jc}
+function twVal(u,v){
+  if(v&&typeof v==='object'&&Array.isArray(v.r))return {r:v.r,jc:v.jc||u.pf.jc||'',after:(v.after||[]).map(a=>({r:a.r||[],jc:a.jc||''})),del:v.del?1:0,ch:1};
+  if(v==null||v===u.t)return {r:u.runs.map(x=>({...x})),jc:u.pf.jc||'',ch:0};
+  const f=u.runs[0]||{};return {r:[{t:String(v),o:f.o||0,b:!!f.b,i:!!f.i,u:!!f.u,hl:''}],jc:u.pf.jc||'',ch:1};
+}
+const twSigOf=v=>JSON.stringify({r:(v.r||[]).map(x=>[x.t,x.b,x.i,x.u,x.hl,x.sz||0,x.color||'',x.strike?1:0]),jc:v.jc||'',a:(v.after||[]).map(a=>[a.jc,(a.r||[]).map(x=>[x.t,x.b,x.i,x.u,x.hl,x.sz||0,x.color||''])]),d:v.del?1:0});
+const twTxt=v=>typeof v==='string'?v:(v&&v.r?[v.r,...(v.after||[]).map(a=>a.r)].map(rr=>rr.map(x=>x.t).join('')).join('\n'):'');
+// ---- ghi lại vào Word
+function twSetProp(dom,NS,rPr,name,val){[...rPr.childNodes].forEach(c=>{if(c.localName===name)rPr.removeChild(c)});if(val===null)return;
+  const e=dom.createElementNS(NS,'w:'+name);if(val!==true)e.setAttribute('w:val',val);const idx=TW_RPR_ORDER.indexOf(name);
+  const af=[...rPr.childNodes].find(c=>TW_RPR_ORDER.indexOf(c.localName)>idx);af?rPr.insertBefore(e,af):rPr.appendChild(e)}
+function twFillP(P,p,rs,runs,jc,baseJc){
+  const {dom,NS}=P;const E=n=>dom.createElementNS(NS,'w:'+n);
+  [...p.childNodes].forEach(c=>{if(['r','hyperlink','smartTag','ins','del','proofErr','bookmarkStart','bookmarkEnd'].includes(c.localName))p.removeChild(c)});
+  runs.forEach(run=>{if(!run.t)return;const src=rs[run.o]||rs[0];const r=E('r');const rp0=src&&[...src.childNodes].find(c=>c.localName==='rPr');const rp=rp0?rp0.cloneNode(true):E('rPr');
+    twSetProp(dom,NS,rp,'b',run.b?true:'0');twSetProp(dom,NS,rp,'bCs',null);twSetProp(dom,NS,rp,'i',run.i?true:'0');twSetProp(dom,NS,rp,'iCs',null);
+    twSetProp(dom,NS,rp,'strike',run.strike?true:null);
+    if(run.color)twSetProp(dom,NS,rp,'color',run.color.replace('#','').toUpperCase());
+    if(run.sz){twSetProp(dom,NS,rp,'sz',String(run.sz));twSetProp(dom,NS,rp,'szCs',String(run.sz))}
+    twSetProp(dom,NS,rp,'u',run.u?'single':'none');twSetProp(dom,NS,rp,'highlight',run.hl?run.hl:null);if(run.hl)twSetProp(dom,NS,rp,'shd',null);
+    r.appendChild(rp);run.t.split('\t').forEach((seg,k)=>{if(k)r.appendChild(E('tab'));if(seg){const t=E('t');t.setAttribute('xml:space','preserve');t.textContent=seg;r.appendChild(t)}});p.appendChild(r)});
+  if(jc&&jc!==(baseJc||'')){let pp=[...p.childNodes].find(c=>c.localName==='pPr');if(!pp){pp=E('pPr');p.insertBefore(pp,p.firstChild)}setJc(dom,NS,pp,jc)}
+}
+function twApplyUnit(P,u,val){
+  const {dom,NS}=P;
+  [u.p,...(u.same||[])].forEach(p=>{const rs=p===u.p?u.rs:[...p.getElementsByTagNameNS(NS,'r')];twFillP(P,p,rs,val.r,val.jc,u.pf.jc||'')});
+  if(u.hdr)return;
+  let last=u.p;
+  (val.after||[]).forEach(a=>{const np=dom.createElementNS(NS,'w:p');const pp=[...u.p.childNodes].find(c=>c.localName==='pPr');if(pp){const c=pp.cloneNode(true);[...c.childNodes].forEach(x=>{if(['sectPr','pPrChange'].includes(x.localName))c.removeChild(x)});np.appendChild(c)}
+    twFillP(P,np,u.rs,a.r,a.jc||val.jc,u.pf.jc||'');last.parentNode.insertBefore(np,last.nextSibling);last=np});
+  if(val.del){const par=u.p.parentNode;const sib=[...par.childNodes].filter(c=>c.localName==='p');
+    if(par.localName==='tc'&&sib.length<=1)twFillP(P,u.p,u.rs,[],'',''); else if(![...u.p.getElementsByTagNameNS(NS,'sectPr')].length)par.removeChild(u.p)}
+}
+async function twExportTap(id,tap,silent,noList){
+  const d=(TWV.id===id&&TWV.tid===tap.tid&&TWV.d)?{...TWV.d,t:{...TWV.d.t,...TWV.pend}}:(await twRef(`${TWP()}/${id}/${tap.tid}`).get()).data();
+  const P=await twParseFmt(await twLoadBuf(id,tap)); const missing=[];let lastHead='';
+  P.units.forEach((u,i)=>{const raw=d.t['u'+i];const v=twVal(u,raw);
+    if(v.ch&&!u.pic)twApplyUnit(P,u,v);
+    const txt=v.del?'':[v.r,...(v.after||[]).map(a=>a.r)].map(rr=>rr.map(x=>x.t).join('')).join('\n');if(u.h&&!u.hdr&&!v.del)lastHead=v.r.map(x=>x.t).join('').trim();
+    if(!u.hdr){(txt.match(MARK_RE)||[]).forEach(m=>missing.push({what:m.replace(/^\[(cần bổ sung:?\s*)?|\]$/gi,'')||'Số liệu',sec:lastHead}))}});
+  if(missing.length&&!noList)twAppendList(P.dom,P.NS,P.body,P.units,missing);
+  P.zip.file('word/document.xml',new XMLSerializer().serializeToString(P.dom));
+  for(const x of P.hf)P.zip.file(x.fn,new XMLSerializer().serializeToString(x.hx));
+  const blob=await P.zip.generateAsync({compression:'DEFLATE',compressionOptions:{level:6},type:'blob',mimeType:'application/vnd.openxmlformats-officedocument.wordprocessingml.document'});
+  if(!silent)twSave(blob,tap.name); return blob;
+}
+// ---- hiển thị
+const twPx=tw=>Math.round((tw||0)/15);
+function twRunsHtml(runs,P){return runs.map(r=>{const st=[`font-weight:${r.b?700:400}`,`font-style:${r.i?'italic':'normal'}`,`text-decoration:${[r.u?'underline':'',r.strike?'line-through':''].filter(Boolean).join(' ')||'none'}`,
+  `background-color:${r.hl?(TW_HL[r.hl]||'#ffff00'):(r.shd||'transparent')}`];if(r.sz&&r.sz!==P.defSz)st.push(`font-size:${r.sz/2}pt`);if(r.color)st.push('color:'+r.color);if(r.font&&r.font!==P.defFont)st.push(`font-family:'${r.font}',serif`);
+  if(r.caps)st.push('text-transform:uppercase');if(r.va==='superscript')st.push('vertical-align:super;font-size:70%');if(r.va==='subscript')st.push('vertical-align:sub;font-size:70%');
+  return `<span data-o="${r.o||0}" style="${st.join(';')}">${esc(r.t).replace(/\t/g,'<span class="twtab">\t</span>')}</span>`}).join('')}
+function twGroupHtml(i,v,ce){const P=TWV.P,u=P.units[i];
+  const main=`<div class="twp" data-u="u${i}" ${ce} style="${twParaStyle(u,v.jc)}${v.del?';display:none':''}" ${v.del?'data-del="1"':''} ${v.jc&&v.jc!==(u.pf.jc||'')?`data-jc="${v.jc}"`:''} data-sig='${esc(twSigOf(v))}'>${twRunsHtml(v.r,P)}</div>`;
+  return main+(v.after||[]).map((a,k)=>`<div class="twp" data-u="u${i}" data-x="${k}" ${ce} style="${twParaStyle(u,a.jc||v.jc)}" ${a.jc?`data-jc="${a.jc}"`:''}>${twRunsHtml(a.r,P)||'\u200b'}</div>`).join('')}
+function twParaStyle(u,jc){const f=u.pf;const st=[];const al={both:'justify',distribute:'justify',center:'center',right:'right',end:'right',left:'left',start:'left'}[jc||f.jc||'left']||'left';st.push('text-align:'+al);
+  if(f.left)st.push(`margin-left:${twPx(f.left)}px`);if(f.right)st.push(`margin-right:${twPx(f.right)}px`);
+  if(f.firstLine)st.push(`text-indent:${twPx(f.firstLine)}px`);else if(f.hanging)st.push(`text-indent:-${twPx(f.hanging)}px`);
+  st.push(`margin-top:${twPx(f.before)}px`,`margin-bottom:${twPx(f.after)}px`);
+  if(f.line){st.push(f.lineRule&&f.lineRule!=='auto'?`line-height:${twPx(f.line)}px`:`line-height:${(f.line/240*1.15).toFixed(2)}`)}
+  return st.join(';')}
+function twOpenTap(tid){
+  twFlush(); if(TWV.unsub){TWV.unsub();TWV.unsub=null}
+  TWV.tid=tid;TWV.d=null;TWV.P=null;TWV.pend={};document.querySelectorAll('#twTabs [data-tt]').forEach(b=>b.classList.toggle('on',b.dataset.tt===tid));
+  const id=TWV.id,h=twHs.get(id),tap=(h&&h.taps||[]).find(t=>t.tid===tid);$('#twEd').innerHTML='<div class="hint" style="padding:20px">Đang mở tập…</div>';
+  (async()=>{let P;try{P=await twParseFmt(await twLoadBuf(id,tap))}catch(e){$('#twEd').innerHTML=`<div class="warnbox">Không mở được tập: ${esc(e.message)}</div>`;return}
+    if(TWV.tid!==tid)return;TWV.P=P;
+    TWV.unsub=twRef(`${TWP()}/${id}/${tid}`).onSnapshot(x=>{if(TWV.tid!==tid||TWV.id!==id)return;if(!x.exists){$('#twEd').innerHTML='<div class="empty">Tập này đã bị xoá.</div>';return}
+      const d=x.data(),first=!TWV.d;TWV.d=d;if(first){twRenderTap();return}
+      const box=$('#twEd');let n=0;P.units.forEach((u,i)=>{const k='u'+i;if(k in TWV.pend)return;const el=box.querySelector(`[data-u="${k}"]`);if(!el||el.contains(document.activeElement)||el===document.activeElement)return;
+        const v=twVal(u,d.t[k]);if(el.dataset.sig!==twSigOf(v)){if(box.querySelector(`[data-u="${k}"][data-x]:focus`))return;box.querySelectorAll(`[data-u="${k}"][data-x]`).forEach(x=>x.remove());const ce=el.getAttribute('contenteditable')?'contenteditable="true" spellcheck="false"':'';
+          el.outerHTML=twGroupHtml(i,v,ce);const ne=box.querySelector(`[data-u="${k}"]`);if(ne){ne.classList.add('twnew');setTimeout(()=>ne.classList.remove('twnew'),2500)}n++}});
+      if(n&&d.by!==fbUser?.uid)toast(`${memberName(d.by)||'Thành viên khác'} vừa sửa ${n} đoạn`);twCount()},()=>{})})();
+}
+function twCount(){const box=$('#twEd');if(!box)return;let n=0;box.querySelectorAll('.twpage [data-u]').forEach(el=>{let prev=false;el.querySelectorAll('span[data-o]').forEach(s=>{const y=twRgbToHl(s.style.backgroundColor)==='yellow';if(y&&!prev)n++;prev=y})});
+  const c=box.querySelector('#twCnt');if(c)c.innerHTML=n?`<b style="color:#b45309">${n} chỗ tô vàng</b>`:'<b style="color:#15803d">Không còn chỗ tô vàng</b>'}
+function twRenderTap(){
+  const h=twHs.get(TWV.id),d=TWV.d,P=TWV.P,can=twCan(h),tap=(h.taps||[]).find(t=>t.tid===TWV.tid),ce=can?'contenteditable="true" spellcheck="false"':'';
+  const T=d.t||{},U=P.units;
+  const blk=i=>{const u=U[i];const v=twVal(u,T['u'+i]);return u.pic?`<div class="twp twpic" style="${twParaStyle(u,v.jc)}" title="Đoạn có hình/đối tượng – sửa trong Word">${twRunsHtml(v.r,P)}</div>`:twGroupHtml(i,v,ce)};
+  let html='',i=0;const hdr=U.map((u,j)=>u.hdr?j:-1).filter(j=>j>=0);
+  const pg=P.page,pw=twPx(pg.w),pl=twPx(pg.l),pr=twPx(pg.r);
+  if(hdr.length)html+=`<div class="twhdr2"><div class="twlbl">Đầu trang</div>${hdr.map(j=>blk(j)).join('')}</div>`;
+  while(i<U.length){const u=U[i];if(u.hdr){i++;continue}
+    if(u.tb!=null){const tb=u.tb,cells={};let R=0,C=0;while(i<U.length&&U[i].tb===tb&&!U[i].hdr){const y=U[i];(cells[y.r+','+y.c]=cells[y.r+','+y.c]||[]).push(i);R=Math.max(R,y.r);C=Math.max(C,y.c);i++}
+      html+=`<table class="twt2">${Array.from({length:R+1},(_,r)=>`<tr>${Array.from({length:C+1},(_,c)=>`<td>${(cells[r+','+c]||[]).map(j=>blk(j)).join('')}</td>`).join('')}</tr>`).join('')}</table>`;continue}
+    html+=blk(i);i++}
+  const B=(id,ic,tt,dis)=>`<button class="twtb" id="${id}" title="${tt}" ${dis||!can?'disabled':''}>${ic}</button>`;
+  $('#twEd').innerHTML=`<div class="twribbon">
+      <div class="twgrp">${B('tbUndo','↶','Hoàn tác (Ctrl+Z)')}${B('tbRedo','↷','Làm lại (Ctrl+Y)')}<span class="twgl">Hoàn tác</span></div>
+      <div class="twgrp">${B('tbB','<b>B</b>','Đậm (Ctrl+B)')}${B('tbI','<i style="font-family:serif">I</i>','Nghiêng (Ctrl+I)')}${B('tbU','<u>U</u>','Gạch chân (Ctrl+U)')}
+        ${B('tbS','<s>ab</s>','Gạch ngang')}<select class="twsel" id="tbSz" title="Cỡ chữ" ${can?'':'disabled'}><option value="">Cỡ</option>${[8,9,10,11,12,13,14,16,18,20,24,28].map(n=>`<option>${n}</option>`).join('')}</select>
+        ${B('tbCr','<span style="color:#c00000;font-weight:700;border-bottom:3px solid #c00000;line-height:1">A</span>','Chữ đỏ')}${B('tbCb','<span style="color:#1f4e9c;font-weight:700;border-bottom:3px solid #1f4e9c;line-height:1">A</span>','Chữ xanh')}${B('tbCk','<span style="font-weight:700;border-bottom:3px solid #000;line-height:1">A</span>','Chữ đen')}
+        ${B('tbHl','<span style="background:#ffff00;padding:0 3px">ab</span>','Tô vàng (đánh dấu chỗ cần bổ sung)')}${B('tbHl0','<span style="text-decoration:line-through">ab</span>','Bỏ tô màu')}<span class="twgl">Phông chữ</span></div>
+      <div class="twgrp">${B('tbL','<svg viewBox="0 0 16 16"><path d="M2 3h12M2 6h8M2 9h12M2 12h8"/></svg>','Căn trái')}${B('tbC','<svg viewBox="0 0 16 16"><path d="M2 3h12M4 6h8M2 9h12M4 12h8"/></svg>','Căn giữa')}${B('tbR','<svg viewBox="0 0 16 16"><path d="M2 3h12M6 6h8M2 9h12M6 12h8"/></svg>','Căn phải')}${B('tbJ','<svg viewBox="0 0 16 16"><path d="M2 3h12M2 6h12M2 9h12M2 12h12"/></svg>','Căn đều hai bên')}<span class="twgl">Đoạn văn</span></div>
+      <div class="twgrp">${B('tbFind','🔍 Tìm & thay','Tìm và thay thế (Ctrl+H)',false)}<button class="twtb" id="twNext" title="Nhảy tới chỗ tô vàng tiếp theo">▶ Chỗ vàng tiếp</button><span class="twgl">Chỉnh sửa</span></div>
+      <div class="twgrp"><span id="twCnt"></span><span class="twgl">Còn thiếu</span></div>
+      <span class="sp"></span>
+      <div class="twgrp">${B('twZoomO','−','Thu nhỏ',false)}<span id="twZoomV" style="min-width:42px;text-align:center">100%</span>${B('twZoomI','+','Phóng to',false)}<span class="twgl">Thu phóng</span></div>
+      <div class="twgrp"><button class="pri" id="twDl">⤓ Tải Word</button>${twIsOwner(h)?'<button id="twTapDel" class="danger" style="margin-left:4px">Xoá tập</button>':''}<span class="twgl">${can?'Tự lưu':'Chỉ xem'}</span></div>
+    </div>
+    <div class="twcanvas"><div class="twpage" style="width:${pw}px;padding:${twPx(pg.t)}px ${pr}px 60px ${pl}px;font-family:'${P.defFont}',serif;font-size:${P.defSz/2}pt">${html}</div></div>`;
+  twCount();
+  const box=$('#twEd'),docEl=box.querySelector('.twpage');
+  const z=()=>{docEl.style.zoom=TWV.zoom||1;box.querySelector('#twZoomV').textContent=Math.round((TWV.zoom||1)*100)+'%'};z();
+  box.querySelector('#twZoomO').onclick=()=>{TWV.zoom=Math.max(.5,(TWV.zoom||1)-.1);z()};box.querySelector('#twZoomI').onclick=()=>{TWV.zoom=Math.min(2,(TWV.zoom||1)+.1);z()};
+  box.querySelector('#twDl').onclick=async e=>{e.target.disabled=true;try{await twFlush();await twExportTap(TWV.id,tap)}catch(err){toast('Lỗi tạo file: '+err.message)}e.target.disabled=false};
+  box.querySelector('#twNext').onclick=()=>{const ms=[...box.querySelectorAll('.twdoc span[data-o], .twpage span[data-o]')].filter(s=>twRgbToHl(s.style.backgroundColor)==='yellow');if(!ms.length){toast('Không còn chỗ tô vàng');return}
+    const y=window.innerHeight*0.35;const nx=ms.find(m=>m.getBoundingClientRect().top>y+5)||ms[0];nx.scrollIntoView({block:'center'});nx.classList.add('twfl');setTimeout(()=>nx.classList.remove('twfl'),1500)};
+  const td=box.querySelector('#twTapDel');if(td)td.onclick=async()=>{if(!confirm('Xoá tập “'+tap.name+'” khỏi hồ sơ?'))return;
+    for(let i=0;i<tap.parts;i++)await twRef(`${TWP()}/${TWV.id}/${tap.tid}.part${i}`).delete();await twRef(`${TWP()}/${TWV.id}/${tap.tid}`).delete();
+    const taps=(h.taps||[]).filter(t=>t.tid!==tap.tid);await twRef(`${TWP()}/${TWV.id}.json`).update({taps,updatedAt:Date.now()});h.taps=taps;TWV.tid=null;twOpen(TWV.id)};
+  if(!can)return;
+  let lastP=null;const curP=()=>{const s=getSelection();const n=s&&s.anchorNode;const el=n&&(n.nodeType===1?n:n.parentNode).closest&&(n.nodeType===1?n:n.parentNode).closest('[data-u]');return el&&docEl.contains(el)?el:(lastP&&document.body.contains(lastP)?lastP:null)};
+  const mark=el=>{if(!el)return;const k=el.dataset.u,i=+k.slice(1);const main=docEl.querySelector(`[data-u="${k}"]:not([data-x])`);const ex=[...docEl.querySelectorAll(`[data-u="${k}"][data-x]`)];
+    ex.forEach((x,n)=>x.dataset.x=n);const v={r:twSer(main),jc:main.dataset.jc||twVal(U[i],T['u'+i]).jc};if(ex.length)v.after=ex.map(x=>({r:twSer(x),jc:x.dataset.jc||''}));if(main.dataset.del)v.del=1;
+    TWV.pend[k]=v;main.dataset.sig=twSigOf(v);TWV.bkDirty=true;clearTimeout(TWV.timer);TWV.timer=setTimeout(twFlush,1500);twCount()};
+  const cmd=(c,v)=>{const el=curP();if(!el){toast('Bấm vào đoạn văn cần định dạng trước');return}el.focus();document.execCommand('styleWithCSS',false,true);document.execCommand(c,false,v);mark(el)};
+  box.querySelector('#tbUndo').onclick=()=>cmd('undo');box.querySelector('#tbRedo').onclick=()=>cmd('redo');
+  box.querySelector('#tbB').onclick=()=>cmd('bold');box.querySelector('#tbI').onclick=()=>cmd('italic');box.querySelector('#tbU').onclick=()=>cmd('underline');
+  box.querySelector('#tbHl').onclick=()=>cmd('hiliteColor','#ffff00');box.querySelector('#tbS').onclick=()=>cmd('strikeThrough');
+  box.querySelector('#tbCr').onclick=()=>cmd('foreColor','#c00000');box.querySelector('#tbCb').onclick=()=>cmd('foreColor','#1f4e9c');box.querySelector('#tbCk').onclick=()=>cmd('foreColor','#000000');
+  box.querySelector('#tbSz').onchange=e=>{const n=e.target.value;e.target.value='';if(!n)return;const el=curP();if(!el){toast('Chọn chữ cần đổi cỡ trước');return}el.focus();
+    if(TWV.sel){const s=getSelection();s.removeAllRanges();s.addRange(TWV.sel)}document.execCommand('styleWithCSS',false,true);document.execCommand('fontSize',false,'7');
+    el.querySelectorAll('font[size="7"]').forEach(f=>{const sp=document.createElement('span');sp.style.fontSize=n+'pt';while(f.firstChild)sp.appendChild(f.firstChild);f.replaceWith(sp)});
+    el.querySelectorAll('[style]').forEach(x=>{if(/xxx-large|-webkit-xxx-large/.test(x.style.fontSize))x.style.fontSize=n+'pt'});mark(el)};
+  box.querySelector('#tbSz').addEventListener('mousedown',()=>{const s=getSelection();TWV.sel=s&&s.rangeCount?s.getRangeAt(0).cloneRange():null});box.querySelector('#tbHl0').onclick=()=>cmd('hiliteColor','transparent');
+  [['tbL','left'],['tbC','center'],['tbR','right'],['tbJ','both']].forEach(([b,jc])=>box.querySelector('#'+b).onclick=()=>{const el=curP();if(!el){toast('Bấm vào đoạn văn cần căn lề trước');return}
+    el.dataset.jc=jc;el.style.textAlign={both:'justify'}[jc]||jc;mark(el)});
+  box.querySelectorAll('.twribbon button').forEach(b=>b.addEventListener('mousedown',e=>{if(b.id!=='twDl')e.preventDefault()}));
+  box.querySelector('#tbFind').onclick=()=>twFindDialog();
+  docEl.addEventListener('focusin',e=>{const el=e.target.closest('[data-u]');if(el)lastP=el});
+  docEl.addEventListener('keydown',e=>{const el=e.target.closest('[data-u]');if(!el)return;
+    if(e.key==='Enter'){e.preventDefault();if(e.shiftKey){document.execCommand('insertText',false,' ');return}
+      if(U[+el.dataset.u.slice(1)].hdr){toast('Không thêm đoạn ở đầu trang');return}
+      const s=getSelection();if(!s.rangeCount)return;const rg=s.getRangeAt(0);rg.deleteContents();const tail=document.createRange();tail.setStart(rg.endContainer,rg.endOffset);tail.setEnd(el,el.childNodes.length);
+      const frag=tail.extractContents();const nd=document.createElement('div');nd.className='twp';nd.dataset.u=el.dataset.u;nd.dataset.x='0';nd.setAttribute('contenteditable','true');nd.setAttribute('spellcheck','false');nd.setAttribute('style',el.getAttribute('style'));
+      if(el.dataset.jc)nd.dataset.jc=el.dataset.jc;nd.appendChild(frag);if(!nd.textContent){nd.innerHTML=el.lastElementChild&&el.lastElementChild.dataset.o!=null?`<span data-o="${el.lastElementChild.dataset.o}" style="${el.lastElementChild.getAttribute('style')}">\u200b</span>`:'\u200b'}
+      el.after(nd);nd.focus();const r2=document.createRange();r2.setStart(nd,0);r2.collapse(true);s.removeAllRanges();s.addRange(r2);mark(el);return}
+    if(e.key==='Backspace'){const s=getSelection();if(!s.rangeCount||!s.isCollapsed)return;const pre=document.createRange();pre.setStart(el,0);pre.setEnd(s.anchorNode,s.anchorOffset);if(pre.toString().replace(/\u200b/g,'')!=='')return;
+      const prev=el.previousElementSibling&&el.previousElementSibling.matches('.twp[contenteditable="true"]')?el.previousElementSibling:null;
+      if(el.dataset.x!=null&&prev){e.preventDefault();const k=el.dataset.u;const end=prev.childNodes.length;while(el.firstChild)prev.appendChild(el.firstChild);el.remove();prev.focus();const r=document.createRange();r.setStart(prev,end);r.collapse(true);s.removeAllRanges();s.addRange(r);mark(prev.dataset.u===k?prev:docEl.querySelector(`[data-u="${k}"]`));if(prev.dataset.u!==k)mark(prev);return}
+      if(el.dataset.x==null&&!el.textContent.replace(/\u200b/g,'').trim()&&prev){e.preventDefault();el.dataset.del='1';el.style.display='none';mark(el);prev.focus();const r=document.createRange();r.selectNodeContents(prev);r.collapse(false);s.removeAllRanges();s.addRange(r);toast('Đã xoá đoạn trống');return}}
+    if((e.ctrlKey||e.metaKey)&&e.key.toLowerCase()==='h'){e.preventDefault();twFindDialog()}});
+  docEl.addEventListener('mouseup',()=>{const s=getSelection();TWV.sel=s&&s.rangeCount?s.getRangeAt(0).cloneRange():null});
+  docEl.addEventListener('paste',e=>{const el=e.target.closest('[data-u]');if(!el)return;e.preventDefault();const t=(e.clipboardData.getData('text/plain')||'').replace(/\r?\n+/g,' ');document.execCommand('insertText',false,t)});
+  docEl.addEventListener('input',e=>{const el=e.target.closest('[data-u]');if(el)mark(el)});
+  docEl.addEventListener('focusout',e=>{const el=e.target.closest('[data-u]');if(el&&el.dataset.u in TWV.pend)twFlush()});
+  addEventListener('keydown',twKeyH);
+}
+function twKeyH(e){if(!$('#twEd .twribbon')){removeEventListener('keydown',twKeyH);return}if((e.ctrlKey||e.metaKey)&&e.key.toLowerCase()==='h'&&!e.target.closest('[data-u]')){e.preventDefault();twFindDialog()}}
+// đọc đoạn đang sửa → danh sách run
+function twSer(el){
+  const out=[];const w=document.createTreeWalker(el,NodeFilter.SHOW_TEXT);let n;
+  while((n=w.nextNode())){let t=n.nodeValue.replace(/\u00a0/g,' ').replace(/\n/g,' ');if(!t)continue;
+    const f={};for(let x=n.parentNode;x&&x!==el.parentNode;x=x.parentNode){if(x.nodeType!==1)continue;const st=x.style||{};
+      if(f.b===undefined){if(st.fontWeight)f.b=st.fontWeight==='bold'||+st.fontWeight>=600;else if(/^(B|STRONG)$/.test(x.tagName))f.b=true}
+      if(f.i===undefined){if(st.fontStyle)f.i=st.fontStyle==='italic';else if(/^(I|EM)$/.test(x.tagName))f.i=true}
+      {const td=st.textDecorationLine||st.textDecoration||'';if(f.dstop===undefined){if(/underline/.test(td))f.u=true;if(/line-through/.test(td))f.strike=true;if(x.tagName==='U')f.u=true;if(/^(S|STRIKE|DEL)$/.test(x.tagName))f.strike=true;if(/none/.test(td))f.dstop=1}}
+      if(f.sz===undefined&&st.fontSize){const m=st.fontSize.match(/([\d.]+)(pt|px)/);if(m)f.sz=Math.round((m[2]==='px'?+m[1]*0.75:+m[1])*2)}
+      if(f.color===undefined&&st.color){const m=st.color.match(/rgba?\((\d+),\s*(\d+),\s*(\d+)/);f.color=m?'#'+[m[1],m[2],m[3]].map(x=>(+x).toString(16).padStart(2,'0')).join(''):(/^#/.test(st.color)?st.color:undefined)}
+      if(x.tagName==='FONT'&&f.color===undefined&&x.getAttribute('color'))f.color=x.getAttribute('color');
+      if(f.hl===undefined){const bg=st.backgroundColor;if(bg)f.hl=twRgbToHl(bg);else if(x.tagName==='MARK')f.hl='yellow'}
+      if(f.o===undefined&&x.dataset&&x.dataset.o!=null)f.o=+x.dataset.o}
+    t=t.replace(/\u200b/g,'');if(!t)continue;
+    const r={t,o:f.o||0,b:!!f.b,i:!!f.i,u:!!f.u,hl:f.hl||''};if(f.strike)r.strike=true;if(f.sz&&f.sz!==(TWV.P&&TWV.P.defSz))r.sz=f.sz;if(f.color)r.color=f.color;
+    const l=out[out.length-1];
+    if(l&&['o','b','i','u','hl','strike','sz','color'].every(k=>(l[k]||'')===(r[k]||'')))l.t+=t;else out.push(r)}
+  return out;
+}
+async function twFlush(){
+  clearTimeout(TWV.timer);TWV.timer=null;const p=TWV.pend;if(!TWV.id||!TWV.tid||!Object.keys(p).length)return;TWV.pend={};
+  const up={mtime:Date.now(),by:fbUser?fbUser.uid:''};Object.entries(p).forEach(([u,v])=>{up['t.'+u]=v;if(TWV.d)TWV.d.t[u]=v});
+  try{setStatus('Đang lưu…');await twRef(`${TWP()}/${TWV.id}/${TWV.tid}`).update(up);setStatus('Đã lưu '+fmtTime(Date.now()));
+    const h=twHs.get(TWV.id);if(h&&Date.now()-(h.updatedAt||0)>120000){h.updatedAt=Date.now();twRef(`${TWP()}/${TWV.id}.json`).update({updatedAt:h.updatedAt,updatedBy:me?.id||''}).catch(()=>{})}}
+  catch(e){Object.assign(TWV.pend,p);setStatus('Lỗi lưu: '+e.message,true)}
+}
+// ---- tìm & thay thế trong tập
+function twFindDialog(){
+  const h=twHs.get(TWV.id);if(!TWV.P)return;const can=twCan(h);
+  const bg=modal(`<h3>Tìm và thay thế</h3><label>Tìm</label><input id="fr_a" autofocus><label>Thay bằng</label><input id="fr_b" ${can?'':'disabled'}>
+    <label style="display:flex;gap:8px;align-items:center;margin-top:8px"><input type="checkbox" id="fr_c" style="width:auto"> Phân biệt hoa/thường</label><div id="fr_r" class="hint" style="margin-top:8px"></div>`,
+    async bg=>{if(!can){showErr(bg,'Bạn chỉ có quyền xem');return false}const a=bg.querySelector('#fr_a').value,b=bg.querySelector('#fr_b').value,cs=bg.querySelector('#fr_c').checked;if(!a){showErr(bg,'Nhập chữ cần tìm');return false}
+      const n=twReplaceAll(a,b,cs);toast(n?`Đã thay ${n} chỗ`:'Không tìm thấy');if(!n)return false},'Thay tất cả');
+  const cnt=()=>{const a=bg.querySelector('#fr_a').value,cs=bg.querySelector('#fr_c').checked;if(!a){bg.querySelector('#fr_r').textContent='';return}let n=0;const A=cs?a:a.toLowerCase();
+    TWV.P.units.forEach((u,i)=>{const t=twTxt(twCur(i));const T=cs?t:t.toLowerCase();let k=0;while((k=T.indexOf(A,k))>=0){n++;k+=A.length}});bg.querySelector('#fr_r').innerHTML=`Tìm thấy <b>${n}</b> chỗ trong tập này.${n?' <a href="#" id="fr_go">Tới chỗ đầu tiên</a>':''}`;
+    const go=bg.querySelector('#fr_go');if(go)go.onclick=ev=>{ev.preventDefault();const i=TWV.P.units.findIndex((u,i)=>{const t=twTxt(twCur(i));return (cs?t:t.toLowerCase()).includes(A)});const el=$(`#twEd [data-u="u${i}"]`);if(el){el.scrollIntoView({block:'center'});el.classList.add('twnew');setTimeout(()=>el.classList.remove('twnew'),2000)}}};
+  bg.querySelector('#fr_a').addEventListener('input',cnt);bg.querySelector('#fr_c').addEventListener('change',cnt);
+  const sel=String(getSelection()||'').trim();if(sel&&sel.length<120){bg.querySelector('#fr_a').value=sel;cnt()}
+}
+function twCur(i){const k='u'+i;const u=TWV.P.units[i];return twVal(u,k in TWV.pend?TWV.pend[k]:(TWV.d.t||{})[k])}
+function twReplRuns(runs,a,b,cs){runs=runs.map(x=>({...x}));let n=0,full=runs.map(r=>r.t).join(''),from=0,idx;const F=s=>cs?s:s.toLowerCase();
+  while((idx=F(full).indexOf(F(a),from))>=0){let pos=0,s=0;while(s<runs.length&&pos+runs[s].t.length<=idx){pos+=runs[s].t.length;s++}
+    const so=idx-pos,end=idx+a.length;let e=s,pe=pos;while(e<runs.length&&pe+runs[e].t.length<end){pe+=runs[e].t.length;e++}const eo=end-pe;
+    if(s===e)runs[s].t=runs[s].t.slice(0,so)+b+runs[s].t.slice(eo);else{runs[s].t=runs[s].t.slice(0,so)+b;for(let k=s+1;k<e;k++)runs[k].t='';runs[e].t=runs[e].t.slice(eo)}
+    n++;full=runs.map(r=>r.t).join('');from=idx+b.length;if(n>500)break}
+  return [runs.filter(r=>r.t),n]}
+function twReplaceAll(a,b,cs){
+  let total=0;const P=TWV.P;const box=$('#twEd');
+  P.units.forEach((u,i)=>{if(u.pic)return;const v=twCur(i);if(v.del)return;let [r,n]=twReplRuns(v.r,a,b,cs);
+    const after=(v.after||[]).map(x=>{const [rr,m]=twReplRuns(x.r,a,b,cs);n+=m;return {r:rr,jc:x.jc}});
+    if(n){const nv={r,jc:v.jc};if(after.length)nv.after=after;TWV.pend['u'+i]=nv;total+=n;
+      const el=box.querySelector(`[data-u="u${i}"]:not([data-x])`);if(el){box.querySelectorAll(`[data-u="u${i}"][data-x]`).forEach(x=>x.remove());el.outerHTML=twGroupHtml(i,twVal(u,nv),el.getAttribute('contenteditable')?'contenteditable="true" spellcheck="false"':'')}}});
+  if(total){TWV.bkDirty=true;twFlush();twCount()}return total;
+}
+
+/* ================= SỬA BẰNG WORD ONLINE QUA ONEDRIVE (không cần đăng ký ứng dụng) ================= */
+// 1) ghi các tập vào thư mục OneDrive đang đồng bộ trên máy  2) chia sẻ trên OneDrive  3) dán link vào hồ sơ để cả tổ bấm mở
+const twOdOk=()=>typeof window.showDirectoryPicker==='function';
+async function twOdDir(pick){
+  let d=await idbGet('tw:odDir');
+  if(d&&!pick){try{if((await d.queryPermission({mode:'readwrite'}))==='granted'||(await d.requestPermission({mode:'readwrite'}))==='granted')return d}catch(e){}}
+  d=await window.showDirectoryPicker({id:'tw-onedrive',mode:'readwrite',startIn:'documents'});await idbSet('tw:odDir',d);return d;
+}
+async function twOdExport(h,over,prog){
+  const root=await twOdDir(false);const name=(h.name||'Ho so').replace(/[\\/:*?"<>|]/g,'-').slice(0,100).trim();
+  const dir=await root.getDirectoryHandle(name,{create:true});let n=0,skip=[];
+  for(const tap of h.taps||[]){const fn=(tap.name||'Tap.docx').replace(/[\\/:*?"<>|]/g,'-');
+    let ex=false;try{await dir.getFileHandle(fn);ex=true}catch(e){}
+    if(ex&&!over){skip.push(fn);continue}
+    prog&&prog(`Đang ghi ${fn}…`);const blob=await twExportTap(h.id,tap,true,false);const fh=await dir.getFileHandle(fn,{create:true});const w=await fh.createWritable();await w.write(blob);await w.close();n++}
+  return {n,skip,root:root.name,dir:name};
+}
+function twOdDialog(h){
+  const od=h.od||{},can=twCan(h);
+  const tapRows=(h.taps||[]).map(t=>`<tr><td>${esc(t.name)}</td><td><input data-odt="${esc(t.tid)}" value="${esc((od.taps||{})[t.tid]||'')}" placeholder="dán link Word Online của tập này (không bắt buộc)" ${can?'':'disabled'}></td></tr>`).join('');
+  const bg=modal(`<h3>☁ Sửa bằng Word Online (OneDrive)</h3>
+    <div class="tmstep" style="margin:8px 0"><h4>Bước 1 – Lưu các tập vào thư mục OneDrive trên máy</h4>
+      ${twOdOk()?`<p class="hint">Chọn một thư mục <b>nằm trong OneDrive</b> trên máy (VD <code>E:\\OneDrive\\XNTV\\…\\Ho so thuyet minh</code>). Phần mềm tạo thư mục con <b>${esc(h.name)}</b> và ghi ${(h.taps||[]).length} tập Word vào đó; OneDrive tự đưa lên mạng.</p>
+      <div class="tmrow"><button id="od_pick">📁 Chọn thư mục OneDrive…</button><button class="pri" id="od_go">⤓ Ghi các tập vào OneDrive</button><label style="display:flex;gap:6px;align-items:center;margin:0"><input type="checkbox" id="od_over" style="width:auto"> ghi đè file đã có</label></div><div id="od_msg" class="hint"></div>`
+      :`<div class="warnbox">Trình duyệt này không ghi thẳng vào thư mục được – dùng <b>Chrome</b> hoặc <b>Edge</b> trên máy tính, hoặc bấm <b>⤓ Tải cả hồ sơ (.zip)</b>, giải nén vào thư mục OneDrive.</div>`}</div>
+    <div class="tmstep" style="margin:8px 0"><h4>Bước 2 – Chia sẻ trên OneDrive</h4>
+      <ol class="tmul" style="margin:0"><li>Mở <b>onedrive.live.com</b> (hoặc OneDrive công ty) → vào thư mục vừa tạo, hoặc trong File Explorer bấm chuột phải thư mục → <b>Share / Chia sẻ</b>.</li>
+      <li>Chọn <b>Có thể chỉnh sửa (Can edit)</b>, nhập email các thành viên hoặc chọn <b>Bất kỳ ai có liên kết</b> → <b>Sao chép liên kết</b>.</li>
+      <li>Mở một tập trên web → góc trên bấm <b>Chia sẻ → Sao chép liên kết</b> nếu muốn có link riêng từng tập.</li></ol></div>
+    <div class="tmstep" style="margin:8px 0"><h4>Bước 3 – Dán link vào hồ sơ để cả tổ bấm mở</h4>
+      <label>Link thư mục hồ sơ trên OneDrive</label><input id="od_f" value="${esc(od.folder||'')}" placeholder="https://1drv.ms/… hoặc https://…sharepoint.com/…" ${can?'':'disabled'}>
+      ${tapRows?`<table class="lk twpair" style="margin-top:8px"><thead><tr><th>Tập</th><th>Link Word Online</th></tr></thead><tbody>${tapRows}</tbody></table>`:''}
+      <label style="display:flex;gap:8px;align-items:center;margin-top:8px"><input type="checkbox" id="od_main" style="width:auto" ${od.main?'checked':''} ${can?'':'disabled'}> Từ nay sửa trên OneDrive (bản trong phần mềm chỉ để tham khảo)</label></div>`,
+    async bg=>{if(!can)return;const link=x=>{x=x.trim();if(x&&!/^https:\/\//i.test(x))throw new Error('Link phải bắt đầu bằng https://');return x};
+      try{const o={folder:link(bg.querySelector('#od_f').value),taps:{},main:bg.querySelector('#od_main').checked};bg.querySelectorAll('[data-odt]').forEach(i=>{const v=link(i.value);if(v)o.taps[i.dataset.odt]=v});
+        await twRef(`${TWP()}/${h.id}.json`).update({od:o,updatedAt:Date.now()});h.od=o;toast('Đã lưu link OneDrive');twOpen(h.id,TWV.tid)}catch(e){showErr(bg,e.message);return false}},'Lưu link');
+  const msg=t=>{const m=bg.querySelector('#od_msg');if(m)m.innerHTML=t};
+  const pk=bg.querySelector('#od_pick');if(pk)pk.onclick=async()=>{try{const d=await twOdDir(true);msg(`Đã chọn thư mục <b>${esc(d.name)}</b>.`)}catch(e){if(e.name!=='AbortError')msg(esc(e.message))}};
+  const go=bg.querySelector('#od_go');if(go)go.onclick=async()=>{go.disabled=true;try{await twFlush();const r=await twOdExport(h,bg.querySelector('#od_over').checked,t=>msg(esc(t)));
+      msg(`✓ Đã ghi <b>${r.n}</b> tập vào <b>${esc(r.root)}\\${esc(r.dir)}</b>.${r.skip.length?` Bỏ qua ${r.skip.length} file đã có (có thể đang được sửa trên OneDrive): ${r.skip.map(esc).join(', ')} – tích “ghi đè” nếu muốn thay.`:''} Chờ OneDrive đồng bộ xong rồi làm bước 2.`)}
+    catch(e){if(e.name!=='AbortError')msg(`<span style="color:var(--warn)">${esc(e.message)}</span>`)}go.disabled=false};
+}
+
+/* ================= SỬA BẰNG GOOGLE DOCS (Drive của mail chung tổ) ================= */
+// Quản lý dán Client ID (Google Cloud, miễn phí) một lần → lưu Du lieu tong ke/cau-hinh-google.json
+// Phần mềm đăng nhập Google (mail chung), đưa từng tập lên Drive dạng Google Docs, lưu link vào hồ sơ
+const GG_CFG=()=>DATA_ROOT+'/cau-hinh-google.json';
+function ggCfg(){try{const e=fsCache.get(GG_CFG());return e?JSON.parse(e.content||'{}'):{}}catch(e){return {}}}
+async function ggCfgSave(clientId){const fh=await dirH.getFileHandle('cau-hinh-google.json',{create:true});await writeJson(fh,{clientId,by:me?.id||'',at:Date.now()})}
+let ggTok=null,ggTokExp=0;
+async function ggToken(){
+  if(ggTok&&Date.now()<ggTokExp-60000)return ggTok;const cid=ggCfg().clientId;if(!cid)throw new Error('Chưa cài Google Client ID');
+  await loadScript('https://accounts.google.com/gsi/client');
+  return new Promise((res,rej)=>{const c=google.accounts.oauth2.initTokenClient({client_id:cid,scope:'https://www.googleapis.com/auth/drive.file',
+    callback:r=>{if(r.error)rej(new Error(r.error_description||r.error));else{ggTok=r.access_token;ggTokExp=Date.now()+(+r.expires_in||3600)*1000;res(ggTok)}},
+    error_callback:e=>rej(new Error(e&&e.type==='popup_closed'?'Đã đóng cửa sổ đăng nhập Google':(e&&(e.message||e.type))||'Không đăng nhập được Google'))});
+    c.requestAccessToken({prompt:ggTok?'':'select_account'})});
+}
+async function ggFetch(url,opt={},raw){const t=await ggToken();const r=await fetch(url,{...opt,headers:{...(opt.headers||{}),Authorization:'Bearer '+t}});
+  if(!r.ok){let m='';try{const j=await r.json();m=(j.error&&j.error.message)||''}catch(e){}if(r.status===401){ggTok=null}throw new Error(`Google Drive báo lỗi ${r.status}${m?': '+m:''}`)}return raw?r:r.json()}
+const GD='https://www.googleapis.com/drive/v3/files',GU='https://www.googleapis.com/upload/drive/v3/files';
+async function ggFolder(name,parent){const j=await ggFetch(GD+'?fields=id,webViewLink',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({name,mimeType:'application/vnd.google-apps.folder',...(parent?{parents:[parent]}:{})})});return j}
+async function ggUpload(name,blob,parent){
+  const b='tkb'+Math.random().toString(36).slice(2),meta={name:name.replace(/\.docx$/i,''),mimeType:'application/vnd.google-apps.document',...(parent?{parents:[parent]}:{})};
+  const body=new Blob([`--${b}\r\nContent-Type: application/json; charset=UTF-8\r\n\r\n${JSON.stringify(meta)}\r\n--${b}\r\nContent-Type: application/vnd.openxmlformats-officedocument.wordprocessingml.document\r\n\r\n`,blob,`\r\n--${b}--`]);
+  return ggFetch(GU+'?uploadType=multipart&fields=id,webViewLink',{method:'POST',headers:{'Content-Type':'multipart/related; boundary='+b},body});
+}
+async function ggShare(id){try{await ggFetch(`${GD}/${id}/permissions`,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({role:'writer',type:'anyone'})})}catch(e){toast('Không đặt được quyền “ai có link đều sửa”: '+e.message)}}
+const ggDocUrl=id=>`https://docs.google.com/document/d/${id}/edit`, ggDocx=id=>`https://docs.google.com/document/d/${id}/export?format=docx`;
+async function ggPush(h,opts,prog){
+  const gd=JSON.parse(JSON.stringify(h.gd||{taps:{}}));gd.taps=gd.taps||{};
+  if(!gd.folder){prog('Đang tạo thư mục trên Google Drive…');const f=await ggFolder(h.name||'Ho so thuyet minh');gd.folder=f.id;gd.folderUrl=f.webViewLink;if(opts.anyone)await ggShare(f.id)}
+  let n=0;for(const tap of h.taps||[]){if(gd.taps[tap.tid]&&!opts.again)continue;prog(`Đang đưa ${tap.name} lên Google Docs…`);
+    const blob=await twExportTap(h.id,tap,true,false);if(blob.size>5e6)throw new Error(tap.name+' lớn hơn 5 MB – chưa hỗ trợ');
+    const j=await ggUpload(tap.name,blob,gd.folder);if(opts.anyone)await ggShare(j.id);gd.taps[tap.tid]={id:j.id,url:j.webViewLink||ggDocUrl(j.id)};n++}
+  gd.main=true;gd.by=me?.id||'';gd.at=Date.now();
+  await twRef(`${TWP()}/${h.id}.json`).update({gd,updatedAt:Date.now()});h.gd=gd;return n;
+}
+async function ggZip(h){const gd=h.gd||{};toast('Đang tải các tập từ Google Docs…');await loadScript(JSZIP_URL);const zip=new JSZip();const dir=(h.name||'Ho so').replace(/[\\/:*?"<>|]/g,'-').slice(0,80);
+  for(const tap of h.taps||[]){const g=(gd.taps||{})[tap.tid];try{const blob=g?await (await ggFetch(`${GD}/${g.id}/export?mimeType=${encodeURIComponent('application/vnd.openxmlformats-officedocument.wordprocessingml.document')}`,{},true)).blob():await twExportTap(h.id,tap,true);zip.file(dir+'/'+(tap.path||tap.name),blob)}catch(e){toast('Lỗi tập '+tap.name+': '+e.message)}}
+  twSave(await zip.generateAsync({compression:'DEFLATE',type:'blob'}),dir+'.zip')}
+function ggDialog(h){
+  const cid=ggCfg().clientId,can=twCan(h),gd=h.gd||{},taps=h.taps||[];
+  const origin=location.origin;
+  const setup=`<div class="tmstep" style="margin:8px 0"><h4>Cài đặt một lần (quản lý tổ, dùng mail chung)</h4>
+    <ol class="tmul" style="margin:0;font-size:13px">
+      <li>Đăng nhập mail chung, vào <b>console.cloud.google.com</b> → góc trên chọn <b>Select a project → New project</b>, đặt tên VD <i>tong-ke</i> → Create.</li>
+      <li>Tìm <b>Google Drive API</b> → <b>Enable</b>.</li>
+      <li>Vào <b>APIs &amp; Services → OAuth consent screen</b> (hoặc <b>Google Auth Platform</b>) → Get started: tên ứng dụng <i>Tong ke duong day</i>, email hỗ trợ = mail chung, Audience <b>External</b> → Create. Mục <b>Audience → Test users</b> thêm mail chung (và mail ai cần đăng nhập).</li>
+      <li><b>Clients → Create client</b> (hoặc Credentials → Create credentials → OAuth client ID): loại <b>Web application</b>; <b>Authorized JavaScript origins</b> thêm: <code>${esc(origin)}</code> → Create.</li>
+      <li>Chép <b>Client ID</b> (dạng <code>…apps.googleusercontent.com</code>) dán vào ô dưới → Lưu.</li></ol>
+    ${isAdmin()?`<div class="tmrow" style="margin-top:8px"><input id="gg_cid" value="${esc(cid||'')}" placeholder="xxxx.apps.googleusercontent.com" style="flex:1"><button id="gg_cidSave" class="pri">Lưu Client ID</button></div>`:'<p class="warnbox">Nhờ <b>quản lý tổ</b> làm bước cài đặt này.</p>'}</div>`;
+  const list=taps.map(t=>{const g=(gd.taps||{})[t.tid];return `<tr><td>${esc(t.name)}</td><td>${g?`<a href="${esc(g.url)}" target="_blank" rel="noopener">✎ Mở Google Docs</a> · <a href="${ggDocx(g.id)}" target="_blank" rel="noopener">⤓ Word</a>`:'<span class="hint">chưa đưa lên</span>'}</td></tr>`}).join('');
+  const bg=modal(`<h3>📄 Sửa bằng Google Docs</h3>
+    ${cid?`<div class="tmstep" style="margin:8px 0"><h4>Các tập của hồ sơ</h4><table class="lk"><tbody>${list}</tbody></table>
+      ${gd.folderUrl?`<p><a href="${esc(gd.folderUrl)}" target="_blank" rel="noopener">📂 Mở thư mục hồ sơ trên Google Drive</a></p>`:''}
+      ${can?`<label style="display:flex;gap:8px;align-items:center;margin-top:8px"><input type="checkbox" id="gg_any" style="width:auto" checked> Ai có link đều sửa được (thành viên không cần đăng nhập Google)</label>
+      <label style="display:flex;gap:8px;align-items:center"><input type="checkbox" id="gg_again" style="width:auto"> Đưa lại cả những tập đã có (tạo bản mới trên Drive)</label>
+      <div class="tmrow"><button class="pri" id="gg_push">⇪ Đưa ${Object.keys(gd.taps||{}).length?'các tập còn thiếu':'các tập'} lên Google Docs</button><span class="hint">Lần đầu sẽ hiện cửa sổ đăng nhập Google – chọn <b>mail chung</b> của tổ.</span></div><div id="gg_msg" class="hint"></div>`:''}</div>
+      <details style="margin-top:6px"><summary class="hint">Cài đặt Google (Client ID)</summary>${setup}</details>`:setup}`,async()=>{},'Đóng','');
+  const sv=bg.querySelector('#gg_cidSave');if(sv)sv.onclick=async()=>{const v=bg.querySelector('#gg_cid').value.trim();if(!/\.apps\.googleusercontent\.com$/.test(v)){toast('Client ID phải có đuôi .apps.googleusercontent.com');return}
+    sv.disabled=true;try{await ggCfgSave(v);toast('Đã lưu Google Client ID cho cả tổ');bg.remove();setTimeout(()=>ggDialog(h),400)}catch(e){toast('Lỗi: '+e.message);sv.disabled=false}};
+  const ps=bg.querySelector('#gg_push');if(ps)ps.onclick=async()=>{ps.disabled=true;const msg=t=>{const m=bg.querySelector('#gg_msg');if(m)m.innerHTML=t};
+    try{await twFlush();const n=await ggPush(h,{anyone:bg.querySelector('#gg_any').checked,again:bg.querySelector('#gg_again').checked},t=>msg('⏳ '+esc(t)));
+      toast(`Đã đưa ${n} tập lên Google Docs`);bg.remove();twOpen(h.id,TWV.tid);setTimeout(()=>ggDialog(h),300)}
+    catch(e){msg(`<span style="color:var(--warn)">${esc(e.message)}</span>${/origin|idpiframe|redirect_uri|invalid_client|access_denied/i.test(e.message)?'<br>Kiểm tra lại bước cài đặt: địa chỉ <code>'+esc(origin)+'</code> đã thêm vào Authorized JavaScript origins chưa, mail đăng nhập đã có trong Test users chưa.':''}`);ps.disabled=false}};
+}
+/* ================= TỰ SAO LƯU LÊN GOOGLE DRIVE (file Word) – sửa vẫn làm trong phần mềm ================= */
+async function ggUploadDocx(name,blob,parent){
+  const b='tkb'+Math.random().toString(36).slice(2),meta={name,mimeType:'application/vnd.openxmlformats-officedocument.wordprocessingml.document',...(parent?{parents:[parent]}:{})};
+  const body=new Blob([`--${b}\r\nContent-Type: application/json; charset=UTF-8\r\n\r\n${JSON.stringify(meta)}\r\n--${b}\r\nContent-Type: application/vnd.openxmlformats-officedocument.wordprocessingml.document\r\n\r\n`,blob,`\r\n--${b}--`]);
+  return ggFetch(GU+'?uploadType=multipart&fields=id',{method:'POST',headers:{'Content-Type':'multipart/related; boundary='+b},body});
+}
+async function ggUpdateDocx(id,blob){return ggFetch(`${GU}/${id}?uploadType=media&fields=id`,{method:'PATCH',headers:{'Content-Type':'application/vnd.openxmlformats-officedocument.wordprocessingml.document'},body:blob})}
+const ggTokOk=()=>!!(ggTok&&Date.now()<ggTokExp-60000);
+// sao lưu các tập có thay đổi (force: tất cả)
+async function twBackup(h,force,prog){
+  if(!ggCfg().clientId)throw new Error('Chưa cài Google (Client ID)');
+  await twFlush();const gb=JSON.parse(JSON.stringify(h.gb||{}));gb.files=gb.files||{};gb.v=gb.v||{};
+  if(!gb.folder){prog&&prog('Đang tạo thư mục sao lưu trên Google Drive…');const f=await ggFolder('Ho so thuyet minh - '+(h.name||h.id));gb.folder=f.id;gb.folderUrl='https://drive.google.com/drive/folders/'+f.id}
+  let n=0;
+  for(const tap of h.taps||[]){const d=(await twRef(`${TWP()}/${h.id}/${tap.tid}`).get()).data()||{};const ver=d.mtime||0;
+    if(!force&&gb.files[tap.tid]&&gb.v[tap.tid]===ver)continue;
+    prog&&prog(`Đang sao lưu ${tap.name}…`);const blob=await twExportTap(h.id,tap,true,false);
+    let done=false;if(gb.files[tap.tid]){try{await ggUpdateDocx(gb.files[tap.tid],blob);done=true}catch(e){if(!/404/.test(e.message))throw e}}
+    if(!done){const j=await ggUploadDocx(tap.name,blob,gb.folder);gb.files[tap.tid]=j.id}
+    gb.v[tap.tid]=ver;n++}
+  gb.at=Date.now();gb.by=me?.id||'';
+  await twRef(`${TWP()}/${h.id}.json`).update({gb});h.gb=gb;TWV.bkDirty=false;return n;
+}
+function twBkLabel(h){const gb=h.gb||{};if(!ggCfg().clientId)return '☁ Sao lưu Google';return gb.at?`☁ Đã sao lưu ${fmtTime(gb.at)}`:'☁ Sao lưu lên Google'}
+async function twBkClick(h){
+  if(!ggCfg().clientId){ggSetupDialog();return}
+  const b=$('#twBk');if(b){b.disabled=true;b.textContent='☁ Đang sao lưu…'}
+  try{const n=await twBackup(h,false,t=>{if(b)b.textContent='☁ '+t.slice(0,40)});toast(n?`Đã sao lưu ${n} tập lên Google Drive`:'Không có thay đổi mới – bản trên Google Drive đã mới nhất')}
+  catch(e){toast('Sao lưu lỗi: '+e.message)}
+  if(b){b.disabled=false;b.textContent=twBkLabel(h)}const l=$('#twBkLink');if(!l&&(h.gb||{}).folderUrl)twHead();
+}
+// tự sao lưu: 10 phút/lần khi có sửa và đã đăng nhập Google trong phiên này (không bật cửa sổ đăng nhập)
+setInterval(()=>{if(appMode!=='tm'||!TWV.id||!TWV.bkDirty||!ggTokOk()||!ggCfg().clientId)return;const h=twHs.get(TWV.id);if(!h||!twCan(h))return;
+  twBackup(h,false).then(n=>{if(n){setStatus('Đã tự sao lưu lên Google Drive '+fmtTime(Date.now()));const b=$('#twBk');if(b)b.textContent=twBkLabel(h)}}).catch(()=>{})},600000);
+function ggSetupDialog(){
+  const origin=location.origin,cid=ggCfg().clientId;
+  const bg=modal(`<h3>☁ Cài sao lưu Google Drive (một lần, quản lý tổ)</h3>
+    <p class="hint">Các tập vẫn sửa trong phần mềm; bản Word được tự sao lưu vào Google Drive của <b>mail chung</b> của tổ.</p>
+    <ol class="tmul" style="margin:0;font-size:13px">
+      <li>Đăng nhập mail chung, vào <b>console.cloud.google.com</b> → <b>Select a project → New project</b> (VD <i>tong-ke</i>) → Create.</li>
+      <li>Tìm <b>Google Drive API</b> → <b>Enable</b>.</li>
+      <li><b>APIs &amp; Services → OAuth consent screen</b> (hoặc <b>Google Auth Platform</b>) → Get started: tên <i>Tong ke duong day</i>, email = mail chung, Audience <b>External</b> → Create. Mục <b>Audience → Test users</b> thêm mail chung.</li>
+      <li><b>Clients → Create client</b>: loại <b>Web application</b>; <b>Authorized JavaScript origins</b> thêm <code>${esc(origin)}</code> → Create.</li>
+      <li>Chép <b>Client ID</b> (đuôi <code>.apps.googleusercontent.com</code>) dán vào dưới → Lưu.</li></ol>
+    ${isAdmin()?`<label style="margin-top:8px">Client ID</label><input id="gg_cid" value="${esc(cid||'')}" placeholder="xxxx.apps.googleusercontent.com">`:'<p class="warnbox">Nhờ <b>quản lý tổ</b> làm bước cài đặt này.</p>'}`,
+    async bg=>{if(!isAdmin())return;const v=bg.querySelector('#gg_cid').value.trim();if(!/\.apps\.googleusercontent\.com$/.test(v)){showErr(bg,'Client ID phải có đuôi .apps.googleusercontent.com');return false}
+      await ggCfgSave(v);toast('Đã lưu – bấm “☁ Sao lưu lên Google” và đăng nhập bằng mail chung');setTimeout(()=>{if(TWV.id)twHead()},400)},isAdmin()?'Lưu':'Đóng',isAdmin()?'Huỷ':'');
+}
 
 function projectForm(p){
   const bgf=modal(`<h3>${p?'Sửa thông tin dự án':'Tạo dự án mới'}</h3>
