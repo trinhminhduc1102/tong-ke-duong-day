@@ -1830,7 +1830,7 @@ async function twOpen(id,tid){
 function twHead(full){
   const h=twHs.get(TWV.id);if(!h)return;const can=twCan(h),own=twIsOwner(h);
   const head=`<div><h2>${esc(h.name)}</h2><div class="meta">Thuyết minh · người tạo: <b>${esc(memberName(ownerOf(h))||'?')}</b>${(h.nhanSu||[]).length?` · cùng sửa: ${h.nhanSu.map(x=>esc(memberName(x))).join(', ')}`:''} · cập nhật ${fmtTime(h.updatedAt)}</div></div>
-    <div class="act">${(h.od||{}).folder?`<a class="btnlike" href="${esc(h.od.folder)}" target="_blank" rel="noopener" style="text-decoration:none">📂 Mở thư mục OneDrive</a>`:''}${(h.gb||{}).folderUrl?`<a id="twBkLink" class="btnlike" href="${esc(h.gb.folderUrl)}" target="_blank" rel="noopener" style="text-decoration:none" title="Mở thư mục sao lưu trên Google Drive">📂</a>`:''}<button id="twInfo" title="Tên dự án, bảng thay thế thông tin – áp dụng lại cho mọi tập">⚙ Thông tin dự án</button><button id="twBk" title="Sao lưu file Word các tập lên Google Drive của tổ (tự sao lưu 10 phút/lần khi có sửa)" ${can?'':'disabled'}>${twBkLabel(h)}</button><button id="twNs">👥 Nhân sự${(h.nhanSu||[]).length?' ('+h.nhanSu.length+')':''}</button>${can?'<button id="twAdd">+ Thêm tập từ quyển mẫu…</button>':''}<button id="twZipAll" class="pri">⤓ Tải cả hồ sơ (.zip)</button>${own?'<button id="twDel" class="danger">Xoá</button>':''}</div>`;
+    <div class="act">${(h.od||{}).folder?`<a class="btnlike" href="${esc(h.od.folder)}" target="_blank" rel="noopener" style="text-decoration:none">📂 Mở thư mục OneDrive</a>`:''}${(h.gb||{}).folderUrl?`<a id="twBkLink" class="btnlike" href="${esc(h.gb.folderUrl)}" target="_blank" rel="noopener" style="text-decoration:none" title="Mở thư mục sao lưu trên Google Drive">📂</a>`:''}${can?'<button id="twAiHs" title="AI đọc tài liệu dự án mới và viết lại số liệu trong các tập">✨ AI cập nhật số liệu</button>':''}<button id="twInfo" title="Tên dự án, bảng thay thế thông tin – áp dụng lại cho mọi tập">⚙ Thông tin dự án</button><button id="twBk" title="Sao lưu file Word các tập lên Google Drive của tổ (tự sao lưu 10 phút/lần khi có sửa)" ${can?'':'disabled'}>${twBkLabel(h)}</button><button id="twNs">👥 Nhân sự${(h.nhanSu||[]).length?' ('+h.nhanSu.length+')':''}</button>${can?'<button id="twAdd">+ Thêm tập từ quyển mẫu…</button>':''}<button id="twZipAll" class="pri">⤓ Tải cả hồ sơ (.zip)</button>${own?'<button id="twDel" class="danger">Xoá</button>':''}</div>`;
   const tabs=(h.taps||[]).map(t=>`<button data-tt="${esc(t.tid)}" class="${t.tid===TWV.tid?'on':''}">${esc(t.name.replace(/\.docx$/i,''))}</button>`).join('');
   if(full||!$('#twTabs')){$('#work').innerHTML=`<div class="ph">${head}</div>${can?'':`<div class="warnbox" style="margin:0 20px 8px"><b>Chỉ xem</b> – hồ sơ của <b>${esc(memberName(ownerOf(h))||'người khác')}</b>. Muốn sửa cùng, nhờ chủ hồ sơ thêm bạn vào <b>Nhân sự</b>. Bạn vẫn tải Word được.</div>`}${(h.gd||{}).main?`<div class="warnbox" style="margin:0 20px 8px;background:#eff6ff;border-color:#bfdbfe;color:#1e3a8a">📄 Hồ sơ này <b>đang được sửa trên Google Docs</b> – bấm <b>📄 Mở Google Docs</b> trên thanh công cụ của từng tập. Bản trong phần mềm dưới đây là bản lúc đưa lên, chỉ để tham khảo. <b>⤓ Tải cả hồ sơ (.zip)</b> lấy bản mới nhất từ Google Docs.</div>`:''}${(h.od||{}).main?`<div class="warnbox" style="margin:0 20px 8px;background:#eff6ff;border-color:#bfdbfe;color:#1e3a8a">☁ Hồ sơ này <b>đang được sửa trên OneDrive / Word Online</b> – bản trong phần mềm chỉ để tham khảo. Bấm <b>☁ Mở bằng Word Online</b> trên thanh công cụ của từng tập, hoặc <b>📂 Mở thư mục OneDrive</b>.</div>`:''}<div class="tabs" id="twTabs">${tabs}</div><div class="pane" id="twEd"></div>`;
     $('#twTabs').onclick=e=>{const b=e.target.closest('[data-tt]');if(b)twOpenTap(b.dataset.tt)}}
@@ -1842,6 +1842,7 @@ function twHead(full){
   const a=$('#twAdd');if(a)a.onclick=()=>twAddTapDialog(h);
   $('#twBk').onclick=()=>twBkClick(h);
   $('#twInfo').onclick=()=>twInfoDialog(h);
+  const ah=$('#twAiHs');if(ah)ah.onclick=()=>twAiHsDialog(h);
   $('#twZipAll').onclick=()=>(h.gd||{}).main?ggZip(h).catch(e=>toast('Lỗi: '+e.message)):twExportAll(h.id);
   const dl=$('#twDel');if(dl)dl.onclick=()=>modal(`<h3>Xoá hồ sơ thuyết minh?</h3><p>Xoá <b>${esc(h.name)}</b> cùng ${(h.taps||[]).length} tập và mọi chỉnh sửa. Không khôi phục được.</p><label>Gõ <b>xoa</b> để xác nhận</label><input id="f_c">`,
     async bg=>{if(bg.querySelector('#f_c').value.trim().toLowerCase()!=='xoa'){showErr(bg,'Gõ đúng chữ xoa');return false}
@@ -1941,12 +1942,18 @@ async function twDetectPairs(){
   add('Tỉnh / thành phố',twTinh(oldN)||o.tinh,twTinh(newN)||nw.tinh);
   add('Chủ đầu tư',o.chu_dau_tu,nw.chu_dau_tu);
   add('Đại diện CĐT / Ban QLDA',o.ban_qlda,nw.ban_qlda);
+  const km=x=>x?x.replace('.',',')+' km':'';add('Chiều dài tuyến',km(o.dz_tong_km),km(nw.dz_tong_km));
+  add('Dây dẫn',o.day_dan,nw.day_dan);add('Dây chống sét / OPGW',o.day_cs,nw.day_cs);
+  const d0=(o.dz_doan||[])[0]||{},d1=(nw.dz_doan||[])[0]||{};add('Điểm đầu',d0.diem_dau,d1.diem_dau);add('Điểm cuối',d0.diem_cuoi,d1.diem_cuoi);
   if(o.tba_quy_mo&&nw.tba_quy_mo)add('Quy mô MBA',o.tba_quy_mo.replace(/^Quy mô trạm:\s*/,'').match(/\d+\s*[x×]\s*\d+\s*MVA/i)?.[0],nw.tba_quy_mo.replace(/^Quy mô trạm:\s*/,'').match(/\d+\s*[x×]\s*\d+\s*MVA/i)?.[0],true);
   return rows;
 }
 function twPairsFull(rows){ // thêm biến thể IN HOA và không dấu, dài trước
   const P=[];const add=(a,b)=>{if(a&&a!==b&&!P.some(p=>p[0]===a))P.push([a,b])};
-  rows.filter(r=>r.a&&r.on!==false).forEach(r=>{add(r.a,r.b);add(twUp(r.a),twUp(r.b));add(twUnacc(r.a),twUnacc(r.b));add(twUp(twUnacc(r.a)),twUp(twUnacc(r.b)))});
+  const vars=x=>{const v=new Set([x]);v.add(x.replace(/(\d)\s+(km|m|MVA|kV|mm2|mm²|A)\b/g,'$1$2'));v.add(x.replace(/(\d)(km|MVA|kV)\b/g,'$1 $2'));
+    if(/^(ACSR|ACKP|AC|ACCC|ACSS|OPGW)[-\s]?\d/i.test(x)){const m=x.match(/^([A-Z]+)[-\s]?(.*)$/i);['','-',' '].forEach(sep=>v.add(m[1]+sep+m[2]))}
+    const k=x.match(/^([\d]+)[,.](\d+)(\s?km)$/);if(k){v.add(k[1]+'.'+k[2]+k[3]);v.add(k[1]+','+k[2]+k[3])}return [...v]};
+  rows.filter(r=>r.a&&r.on!==false).forEach(r=>{const A=vars(r.a),B=vars(r.b||'');A.forEach((a,i)=>{const b=B[Math.min(i,B.length-1)]||r.b;add(a,b);add(twUp(a),twUp(b));add(twUnacc(a),twUnacc(b))})});
   return P.sort((x,y)=>y[0].length-x[0].length);
 }
 // thay trong một đoạn mà giữ nguyên định dạng từng run
@@ -2444,6 +2451,41 @@ async function twOcrDoc(f,all,onMsg){
   f.ocr=f.ocr||{};const to=all?f.n:Math.min(f.n,6);const from=1;const need=[];for(let i=from;i<=to;i++)if(f.ocr[i]==null)need.push(i);if(!need.length)return;
   const res=await twOcrPdf(f.buf,need[0],need[need.length-1],onMsg);Object.assign(f.ocr,res);
   f.text=Object.keys(f.ocr).sort((a,b)=>a-b).map(i=>`[Trang ${i} – OCR]\n${f.ocr[i]}`).join('\n');
+}
+/* ================= AI CẬP NHẬT SỐ LIỆU CHO HỒ SƠ ĐÃ TẠO ================= */
+async function twAiHsDialog(h){
+  await twLoad();const docs=TW.docs.slice();
+  const bg=modal(`<h3>✨ AI cập nhật số liệu theo tài liệu dự án mới</h3>
+    <p class="hint">AI (Google Gemini) đọc tài liệu dự án mới – kể cả bản scan – rồi viết lại số liệu, đoạn mô tả trong các tập đã chọn, bỏ phần không áp dụng, <b>tô vàng</b> chỗ còn thiếu. Những chỗ đã sửa tay vẫn được giữ làm nền cho AI.</p>
+    <h4 style="margin:10px 0 4px">Tài liệu dự án mới</h4><div id="ai_docs">${docs.map((d,i)=>`<label style="display:flex;gap:8px;align-items:center;margin:2px 0"><input type="checkbox" data-ad="${i}" checked style="width:auto"> ${esc(d.name)} <small class="hint">${d.n||'?'} trang</small></label>`).join('')||'<p class="hint">Chưa có trên máy này – chọn file bên dưới.</p>'}</div>
+    <input type="file" id="ai_add" multiple accept=".pdf,.docx,.txt" style="margin-top:4px">
+    <h4 style="margin:12px 0 4px">Các tập cần cập nhật</h4>${(h.taps||[]).map(t=>`<label style="display:flex;gap:8px;align-items:center;margin:2px 0"><input type="checkbox" data-at="${esc(t.tid)}" checked style="width:auto"> ${esc(t.name)}</label>`).join('')}
+    ${gemKey()?'':'<div class="warnbox" style="margin-top:8px">Chưa có khoá AI – quản lý tổ cài ở trang <b>+ Tạo hồ sơ thuyết minh</b> (bước 4 → Dùng thêm AI).</div>'}
+    <p class="hint">Mỗi tập mất vài phút. Nên bấm <b>☁ Sao lưu Google</b> hoặc tải Word trước khi chạy nếu đã sửa tay nhiều.</p>`,
+    async bg=>{if(!gemKey()){showErr(bg,'Chưa có khoá AI');return false}
+      const add=[...bg.querySelector('#ai_add').files];const sel=docs.filter((d,i)=>bg.querySelector(`[data-ad="${i}"]`)?.checked);
+      for(const f of add){const buf=await f.arrayBuffer();let text='',n=1,type=f.type||'';try{if(/\.pdf$/i.test(f.name)){const r=await pdfText(buf);text=r.pages.map((t,i)=>`[Trang ${i+1}]\n${t}`).join('\n');n=r.n;type='application/pdf'}else if(/\.docx$/i.test(f.name))text=await docxText(buf);else text=new TextDecoder().decode(buf)}catch(e){}sel.push({name:f.name,type,buf,text,n})}
+      if(!sel.length){showErr(bg,'Chọn ít nhất một tài liệu');return false}
+      const taps=(h.taps||[]).filter(t=>bg.querySelector(`[data-at="${t.tid}"]`)?.checked);if(!taps.length){showErr(bg,'Chọn ít nhất một tập');return false}
+      twAiHsRun(h,sel,taps)},'✨ Chạy AI');
+}
+async function twAiHsRun(h,docs,taps){
+  TWV.busy=true;const prog=t=>{let el=$('#twProg');if(!el){el=document.createElement('div');el.id='twProg';const ph=$('#work .ph');if(ph)ph.after(el)}el.innerHTML=t?`<div class="tmprog" style="margin:0 20px 8px">⏳ ${esc(t)}</div>`:''};
+  let ok=0;
+  try{await twFlush();prog('AI đang đọc tài liệu dự án mới…');const dk=await tmDukien(docs,prog);
+    await twRef(`${TWP()}/${h.id}/dukien`).update({content:dk.du_kien||''}).catch(()=>{});
+    for(let i=0;i<taps.length;i++){const tap=taps[i];prog(`Tập ${i+1}/${taps.length} – ${tap.name}: đang chuẩn bị…`);
+      try{const buf=await (await twExportTap(h.id,tap,true,true)).arrayBuffer();
+        const r=await tmConvertSample(buf,{dukien:dk.du_kien,loai:h.loai||dk.loai||'',ten:h.name,noList:true},t=>prog(`Tập ${i+1}/${taps.length} – ${tap.name}: ${t}`));
+        prog(`Tập ${i+1}/${taps.length} – đang lưu…`);const nt=await twSaveTap(h.id,tap.name,tap.path||tap.name,await r.blob.arrayBuffer());
+        const hh=twHs.get(h.id)||h;const list=(hh.taps||[]).filter(t=>t.tid!==nt);const idx=list.findIndex(t=>t.tid===tap.tid);const neu=(hh.taps||[]).find(t=>t.tid===nt);
+        if(idx>=0&&neu)list.splice(idx,1,neu);else if(neu)list.push(neu);
+        await twRef(`${TWP()}/${h.id}.json`).update({taps:list,updatedAt:Date.now(),updatedBy:me?.id||''});hh.taps=list;h.taps=list;
+        for(let k=0;k<tap.parts;k++)await twRef(`${TWP()}/${h.id}/${tap.tid}.part${k}`).delete().catch(()=>{});await twRef(`${TWP()}/${h.id}/${tap.tid}`).delete().catch(()=>{});
+        if(TWV.tid===tap.tid)TWV.tid=nt;ok++;toast(`${tap.name}: AI viết lại ${r.nr} đoạn, ${r.missing} chỗ tô vàng`)}
+      catch(e){toast('Lỗi '+tap.name+': '+e.message)}}
+  }catch(e){let m=e.message;if(/API key not valid|API_KEY_INVALID|403/i.test(m))m='Khoá AI không hợp lệ – quản lý tổ đổi lại khoá chung';toast('Lỗi: '+m)}
+  prog('');TWV.busy=false;TWV.bkDirty=true;if(TWV.id===h.id)twOpen(h.id,TWV.tid);if(ok)toast(`Đã cập nhật ${ok} tập bằng AI`);
 }
 
 function projectForm(p){
