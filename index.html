@@ -3523,6 +3523,37 @@ async function exportXlsx(){
       j+=n}
   };
   const projTitle=`DỰ ÁN: ${(cur.name||'').toUpperCase()}`;
+  // ---- công thức: vị trí ô trong sheet Tongke / TKCQ (để Lietke đếm, cộng trực tiếp từ bảng kê) ----
+  const CL=n=>{let s='';while(n>0){const m=(n-1)%26;s=String.fromCharCode(65+m)+s;n=Math.floor((n-1)/26)}return s};
+  const q=v=>'"'+String(v).replace(/"/g,'""')+'"';
+  const qc=v=>q(String(v).replace(/[~*?]/g,'~$&'));   // điều kiện COUNTIF/SUMIF: thoát ký tự đại diện
+  const T0=6,T1=5+rows.length;                       // dòng dữ liệu Tongke (mỗi phần tử rows = 1 dòng)
+  const tCol=k=>COLS.findIndex(c=>c[0]===k)+2;       // cột của khoá k trong Tongke
+  const TR=(k,a=T0,b=T1)=>`Tongke!$${CL(tCol(k))}$${a}:$${CL(tCol(k))}$${b}`;
+  const nTk=COLS.length+3, leoMaC=nTk+1, leoMC=nTk+2; // 2 cột phụ dây lèo
+  const TRc=(c,a=T0,b=T1)=>`Tongke!$${CL(c)}$${a}:$${CL(c)}$${b}`;
+  const cqRows=cqAll(), Xn=cqRows.length-rows.length;
+  const qRow=i=>6+i+(i>=rows.length&&Xn>0?1:0);     // dòng TKCQ của phần tử i
+  const Q0=6,Q1=cqRows.length?qRow(cqRows.length-1):5;
+  const qCol=k=>{const j=CQ_COLS.findIndex(c=>c[0]===k);return j>=0?6+j:({vt:2,cot:3,cd:4,kc:5})[k]};
+  const qLenC=6+CQ_COLS.length, qRuloC=7+CQ_COLS.length;
+  const QR=k=>`TKCQ!$${CL(qCol(k))}$${Q0}:$${CL(qCol(k))}$${Q1}`, QRc=c=>`TKCQ!$${CL(c)}$${Q0}:$${CL(c)}$${Q1}`;
+  const fx=(ws,r,c,formula,result,nf)=>{const cell=ws.getCell(r,c);cell.value={formula,result:(result===''||result==null)?undefined:result};if(nf)cell.numFmt=nf};
+  const hasIn=(k,ma,list=rows)=>list.some(x=>x.type!=='sec'&&x[k]===ma);
+  const leoL=leoList(),leoBy={};leoL.forEach(x=>leoBy[x.i]=x);
+  const cqOn=cqRows.some(x=>x.type!=='sec'&&(x.cq||CQ_COLS.some(c=>c[3]==='n'&&num(x[c[0]]))));
+  function lkFormula(x){const ma=x.ma,t=[];
+    if(hasIn('cot',ma))t.push(`COUNTIF(${TR('cot')},${qc(ma)})`);
+    PAIRS.forEach(([a,b])=>{if(hasIn(a,ma))t.push(`SUMIF(${TR(a)},${qc(ma)},${TR(b)})`)});
+    if(hasIn('day',ma))t.push(`SUMPRODUCT((${TR('day')}=${q(ma)})*${TR('kc')}*${TR('nday')})`);
+    if(hasIn('cs',ma))t.push(`SUMPRODUCT((${TR('cs')}=${q(ma)})*${TR('kc')}*${TR('ncs')})`);
+    if(leoL.some(l=>l.ma===ma))t.push(`SUMIF(${TRc(leoMaC)},${qc(ma)},${TRc(leoMC)})`);
+    if(cqOn){if(cqRows.some(r=>r.type!=='sec'&&r.cq===ma))t.push(`SUMIF(${QR('cq')},${qc(ma)},${QRc(qLenC)})`);
+      if(cqRows.some(r=>r.type!=='sec'&&r.q_hn===ma))t.push(`SUMIF(${QR('q_hn')},${qc(ma)},${QR('q_qhn')})`);
+      CQ_FIXED.forEach(([k,m])=>{if(m===ma)t.push(`SUM(${QR(k)})`)});
+      if(ma==='GDHN')t.push(`SUMPRODUCT((${QR('q_hn')}<>"")*((${QR('q_qhn')}="")+${QR('q_qhn')}))`);
+      if(ma==='RLCQ')t.push(`COUNT(${QRc(qRuloC)})`)}
+    if(!t.length)return null;const e=t.join('+');const hh=num(x.hh);return hh?`ROUND((${e})*(1+${hh}/100),2)`:(t.length>1?`ROUND(${e},2)`:e)}
 
   /* ---- Sheet Liệt kê ---- */
   const wl=wb.addWorksheet('Lietke',{views:[{showGridLines:false}]});
@@ -3531,36 +3562,53 @@ async function exportXlsx(){
   let r=4;
   const s1=wl.getCell(r,1);s1.value='I. CHIỀU DÀI TUYẾN THEO ĐOẠN';s1.font={name:F,size:11,bold:true};r++;
   headRow(wl,r,['Stt','Đoạn tuyến','Chiều dài (m)','Số VT','Cột néo','Cột đỡ'],30);r++;
-  secs.forEach((s,j)=>{dataRow(wl,r,[j+1,s.ten,+s.len.toFixed(2),s.nCot,s.nNeo,s.nDo],{left:[1]});r++});
-  dataRow(wl,r,['','Tổng cộng',+lk.len.toFixed(2),lk.nCot,lk.nNeo,lk.nDo],{bold:true,fill:'FFF2F2F2',left:[1]});r+=2;
+  // khoảng dòng Tongke của từng đoạn (khớp với sectionStats)
+  const segs=[];{let sg={a:T0,b:T0-1,ten:''};const push=()=>{segs.push(sg)};rows.forEach((x,i)=>{if(x.type==='sec'){push();sg={a:T0+i+1,b:T0+i,ten:1};return}sg.b=T0+i});push()}
+  const segOk=segs.filter((g,j)=>{const lo=g.a-T0,hi=g.b-T0;const rs=rows.slice(lo,hi+1);return g.ten||rs.some(x=>num(x.kc)||x.cot)});
+  const secF=(g,res,isTot)=>{const a=isTot?T0:g.a,b=isTot?T1:g.b;if(b<a)return [0,0,0,0];
+    return [`SUM(${TR('kc',a,b)})`,`COUNTA(${TR('cot',a,b)})`,`COUNTIFS(${TR('cot',a,b)},"<>",${TR('cd',a,b)},"Néo*")`,`COUNTIFS(${TR('cot',a,b)},"<>",${TR('cd',a,b)},"Đỡ*")`]};
+  const secR0=r;
+  secs.forEach((s,j)=>{dataRow(wl,r,[j+1,s.ten,+s.len.toFixed(2),s.nCot,s.nNeo,s.nDo],{left:[1]});const g=segOk[j];
+    if(g&&segOk.length===secs.length){const f=secF(g);if(f[0])[[3,f[0],+s.len.toFixed(2),'#,##0.##'],[4,f[1],s.nCot],[5,f[2],s.nNeo],[6,f[3],s.nDo]].forEach(([c,fm,v,nf])=>fx(wl,r,c,fm,v,nf))}r++});
+  dataRow(wl,r,['','Tổng cộng',+lk.len.toFixed(2),lk.nCot,lk.nNeo,lk.nDo],{bold:true,fill:'FFF2F2F2',left:[1]});
+  if(rows.length){const f=secF(null,null,true);[[3,f[0],+lk.len.toFixed(2),'#,##0.##'],[4,f[1],lk.nCot],[5,f[2],lk.nNeo],[6,f[3],lk.nDo]].forEach(([c,fm,v,nf])=>fx(wl,r,c,fm,v,nf))}r+=2;
   const s2=wl.getCell(r,1);s2.value='II. LIỆT KÊ VẬT LIỆU – CẤU KIỆN CHÍNH';s2.font={name:F,size:11,bold:true};r++;
   const lkHead=r; headRow(wl,r,['Stt','Tên vật liệu','Mã hiệu','Đơn vị','Số lượng','Ghi chú'],30);r++; numRow(wl,r,6);r++;
-  let n=0; const ROMAN=['I','II','III','IV','V','VI','VII','VIII','IX','X','XI','XII','XIII','XIV','XV','XVI','XVII','XVIII','XIX','XX','XXI','XXII','XXIII','XXIV','XXV'];let gi=0;
+  let n=0,nFx=0; const ROMAN=['I','II','III','IV','V','VI','VII','VIII','IX','X','XI','XII','XIII','XIV','XV','XVI','XVII','XVIII','XIX','XX','XXI','XXII','XXIII','XXIV','XXV'];let gi=0;
   const lxAll=lkX().filter(x=>x.ten||x.ma||String(x.sl??'').trim());
   [...allGroups(),[LX_KHAC,'Vật liệu khác']].forEach(([g,gn])=>{const its=g===LX_KHAC?[]:lk.items.filter(x=>x.nhom===g&&x.sl);const ex=lxAll.filter(x=>(x.nhom||LX_KHAC)===g);if(!its.length&&!ex.length)return;
     dataRow(wl,r,[ROMAN[gi++],gn,'','','',''],{bold:true,fill:'FFF7F7F7',left:[1]});wl.mergeCells(r,2,r,6);r++;
-    its.forEach(x=>{dataRow(wl,r,[++n,x.ten,x.ma,x.dvt,+x.sl.toFixed(2),num(x.hh)?`Đã tính ${num(x.hh).toLocaleString('vi-VN')}% hao hụt`:''],{left:[1,5]});r++});
+    its.forEach(x=>{dataRow(wl,r,[++n,x.ten,x.ma,x.dvt,+x.sl.toFixed(2),num(x.hh)?`Đã tính ${num(x.hh).toLocaleString('vi-VN')}% hao hụt`:''],{left:[1,5]});
+      const f=lkFormula(x);if(f){fx(wl,r,5,f,+x.sl.toFixed(2),Number.isInteger(+x.sl.toFixed(2))&&!num(x.hh)?'#,##0':'#,##0.##');nFx++}r++});
     ex.forEach(x=>{dataRow(wl,r,[++n,x.ten||'',x.ma||'',x.dvt||'',String(x.sl??'').trim()?+num(x.sl).toFixed(2):'',[x.gc,'(thêm dòng thủ công)'].filter(Boolean).join(' ')],{left:[1,5]});r++})});
   if(lk.th.length){dataRow(wl,r,[ROMAN[gi++],'Phần thu hồi về kho (cáp quang)','','','',''],{bold:true,fill:'FFF7F7F7',left:[1]});wl.mergeCells(r,2,r,6);r++;
-    lk.th.forEach((x,j)=>{dataRow(wl,r,[j+1,x.ten,'',x.dvt,+x.sl.toFixed(2),''],{left:[1]});r++})}
+    lk.th.forEach((x,j)=>{dataRow(wl,r,[j+1,x.ten,'',x.dvt,+x.sl.toFixed(2),''],{left:[1]});const k=(CQ_TH.find(t=>t[1]===x.ten)||[])[0];if(k&&cqOn)fx(wl,r,5,`SUM(${QR(k)})`,+x.sl.toFixed(2),'#,##0.##');r++})}
+  {const c=wl.getCell(r+1,1);c.value='Ghi chú: số lượng ở bảng II là công thức đếm/cộng trực tiếp từ sheet Tongke và TKCQ (đã nhân hao hụt) – sửa bảng kê thì liệt kê tự cập nhật. Dòng "thêm dòng thủ công" là số nhập tay.';c.font={name:F,size:9,italic:true};wl.mergeCells(r+1,1,r+1,6);c.alignment={wrapText:true};wl.getRow(r+1).height=28}
   page(wl,'portrait',9,`${lkHead}:${lkHead+1}`);
 
   /* ---- Sheet Tổng kê ---- */
   const wt=wb.addWorksheet('Tongke',{views:[{state:'frozen',xSplit:2,ySplit:5,showGridLines:false}]});
-  const nT=COLS.length+3;
+  const nT=COLS.length+5;
   title(wt,1,'BẢNG TỔNG KÊ PHẦN ĐƯỜNG DÂY – '+projTitle,nT,13);
-  head2(wt,3,['STT'],COLS.map(c=>c[0]==='goc'?[c[0],'Góc lái',...c.slice(2)]:c),['Khoảng néo','K/c đại biểu (m)']); numRow(wt,5,nT);
-  wt.columns=[{width:5},...COLS.map(c=>({width:Math.max(6,Math.round(c[2]/7.5))})),{width:8},{width:10}];
+  head2(wt,3,['STT'],COLS.map(c=>c[0]==='goc'?[c[0],'Góc lái',...c.slice(2)]:c),['Khoảng néo','K/c đại biểu (m)','Dây lèo – loại dây','Dây lèo (m) = m/sợi × số sợi']); numRow(wt,5,nT);
+  wt.columns=[{width:5},...COLS.map(c=>({width:Math.max(6,Math.round(c[2]/7.5))})),{width:8},{width:10},{width:12},{width:11}];
   wt.getColumn(COLS.findIndex(c=>c[0]==='goc')+2).width=17;
   r=6; let stt=0;
   rows.forEach((x,i)=>{
     if(x.type==='sec'){dataRow(wt,r,['',[x.vt,x.gc].filter(Boolean).join('. '),...Array(nT-2).fill('')],{bold:true,fill:'FFEEF3FA',left:[1]});wt.mergeCells(r,2,r,nT);r++;return}
-    const vals=[++stt,...COLS.map(([k,,,kind])=>kind==='n'?nv(x[k]):(x[k]??'')),a.kn[i]??'',a.kdb[i]!=null?+a.kdb[i].toFixed(1):''];
-    dataRow(wt,r,vals,{size:9,left:[COLS.findIndex(c=>c[0]==='gc')+1]}); r++;
+    const lv=leoBy[i];
+    const vals=[++stt,...COLS.map(([k,,,kind])=>kind==='n'?nv(x[k]):(x[k]??'')),a.kn[i]??'',a.kdb[i]!=null?+a.kdb[i].toFixed(1):'',lv?lv.ma:'',lv?+lv.m.toFixed(2):''];
+    dataRow(wt,r,vals,{size:9,left:[COLS.findIndex(c=>c[0]==='gc')+1]});
+    if(lv)fx(wt,r,leoMC,`${CL(tCol('leo'))}${r}*${num(x.nday)?CL(tCol('nday'))+r:lv.n}`,+lv.m.toFixed(2),'#,##0.##');
+    r++;
   });
   // tổng cộng các cột số
   const tot=['','Tổng',...COLS.slice(1).map(([k,,,kind])=>FOOT_SPECIAL[k]?(FOOT_SPECIAL[k]()?fmt(FOOT_SPECIAL[k](),1)+' m':''):kind==='n'&&!NO_SUM.has(k)?colSum(k)||'':''),'',''];
-  dataRow(wt,r,tot,{bold:true,size:9,fill:'FFF2F2F2'});
+  tot.push('','');dataRow(wt,r,tot,{bold:true,size:9,fill:'FFF2F2F2'});
+  if(rows.length){COLS.forEach(([k,,,kind],j)=>{if(j===0||FOOT_SPECIAL[k]||kind!=='n'||NO_SUM.has(k))return;const v=colSum(k);fx(wt,r,j+2,`SUM(${TR(k)})`,v||0,'#,##0.##')});
+    fx(wt,r,tCol('day'),`SUMPRODUCT(${TR('kc')},${TR('nday')})+SUM(${TRc(leoMC)})`,+(wireLen('day','nday')+leoLen()).toFixed(1),'#,##0.0 "m"');
+    fx(wt,r,tCol('cs'),`SUMPRODUCT(${TR('kc')},${TR('ncs')})`,+wireLen('cs','ncs').toFixed(1),'#,##0.0 "m"');
+    fx(wt,r,leoMC,`SUM(${TRc(leoMC)})`,+leoLen().toFixed(2),'#,##0.##')}
   page(wt,'landscape',8,'3:5');
 
   /* ---- Sheet cáp quang ---- */
@@ -3575,8 +3623,13 @@ async function exportXlsx(){
       if(i===rows.length){dataRow(wc,r,['','CÁC ĐOẠN TUYẾN CÁP QUANG BỔ SUNG',...Array(nC-2).fill('')],{bold:true,fill:'FFDFE9F5',left:[1]});wc.mergeCells(r,2,r,nC);r++}
       if(x.type==='sec'){dataRow(wc,r,['',[x.vt,x.gc].filter(Boolean).join('. '),...Array(nC-2).fill('')],{bold:true,fill:'FFEEF3FA',left:[1]});wc.mergeCells(r,2,r,nC);r++;return}
       const vals=[++sq,x.vt||'',x.cot||'',x.cd||'',nv(x.kc),...CQ_COLS.map(([k,,,kind])=>kind==='n'?nv(x[k]):(x[k]??'')),cqc.per[i]?+cqc.per[i].toFixed(2):'',cqc.rulo[i]?+cqc.rulo[i].len.toFixed(1):''];
-      dataRow(wc,r,vals,{size:9,left:[5+CQ_COLS.findIndex(c=>c[0]==='q_gc')]});r++});
+      dataRow(wc,r,vals,{size:9,left:[5+CQ_COLS.findIndex(c=>c[0]==='q_gc')]});
+      if(x.cq){const C=k=>CL(qCol(k))+r;fx(wc,r,qLenC,`${C('kc')}*IF(${C('q_nd')}="",1,${C('q_nd')})+N(${C('q_dp')})+N(${C('q_them')})`,+(cqc.per[i]||0).toFixed(2),'#,##0.##')}
+      r++});
     dataRow(wc,r,['','Tổng','','',+cqAll().reduce((s,x)=>s+(x.type==='sec'?0:num(x.kc)),0).toFixed(2),...CQ_COLS.map(([k,,,kind])=>kind==='n'&&!NO_SUM.has(k)?colSum(k)||'':''),+cqc.len.toFixed(2),''],{bold:true,size:9,fill:'FFF2F2F2'});
+    fx(wc,r,5,`SUM(${QR('kc')})`,+cqAll().reduce((s,x)=>s+(x.type==='sec'?0:num(x.kc)),0).toFixed(2),'#,##0.##');
+    CQ_COLS.forEach(([k,,,kind])=>{if(kind==='n'&&!NO_SUM.has(k))fx(wc,r,qCol(k),`SUM(${QR(k)})`,colSum(k)||0,'#,##0.##')});
+    fx(wc,r,qLenC,`SUM(${QRc(qLenC)})`,+cqc.len.toFixed(2),'#,##0.##');
     page(wc,'landscape',9,'3:5');
   }
 
@@ -3590,7 +3643,7 @@ async function exportXlsx(){
 
   const buf=await wb.xlsx.writeBuffer();
   const fname='Tong ke DZ - '+cur.name.replace(/[\\/:*?"<>|]/g,'').slice(0,80)+'.xlsx';
-  const lnk=document.createElement('a');lnk.href=URL.createObjectURL(new Blob([buf],{type:'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'}));lnk.download=fname;document.body.appendChild(lnk);lnk.click();setTimeout(()=>{URL.revokeObjectURL(lnk.href);lnk.remove()},1000);toast('Đã xuất file Excel');
+  const lnk=document.createElement('a');lnk.href=URL.createObjectURL(new Blob([buf],{type:'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'}));lnk.download=fname;document.body.appendChild(lnk);lnk.click();setTimeout(()=>{URL.revokeObjectURL(lnk.href);lnk.remove()},1000);toast('Đã xuất file Excel – bảng liệt kê dùng công thức lấy từ bảng kê');
 }
 
 </script>
