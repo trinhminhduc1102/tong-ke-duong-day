@@ -1132,8 +1132,9 @@ const GEM='https://generativelanguage.googleapis.com/v1beta/';
 // khoá AI dùng chung cả tổ (quản lý cài một lần) – lưu ở Du lieu tong ke/cau-hinh-ai.json; khoá riêng trên máy (nếu có) được ưu tiên
 const GEM_CFG=()=>DATA_ROOT+'/cau-hinh-ai.json';
 function gemTeam(){try{const e=fsCache.get(GEM_CFG());return e?JSON.parse(e.content||'{}'):{}}catch(e){return {}}}
-// khoá Gemini thật luôn bắt đầu bằng AIza – bỏ giá trị rác (VD trình duyệt tự điền mật khẩu vào ô khoá ở bản cũ)
-const gemOwn=()=>{try{const k=(localStorage.getItem('tk_gem_key')||'').trim();if(k&&!/^AIza[\w-]{20,}$/.test(k)){localStorage.removeItem('tk_gem_key');localStorage.removeItem('tk_gem_model');return ''}return k}catch(e){return ''}};
+// khoá Gemini thật: AIza… hoặc dạng mới AQ.… (chuỗi dài, không dấu cách) – bỏ giá trị rác (VD trình duyệt tự điền mật khẩu vào ô khoá ở bản cũ)
+const GEM_KEY_RE=/^(?:AIza[\w-]{20,}|AQ\.[\w.-]{20,}|[\w.-]{35,})$/;
+const gemOwn=()=>{try{const k=(localStorage.getItem('tk_gem_key')||'').trim();if(k&&!GEM_KEY_RE.test(k)){localStorage.removeItem('tk_gem_key');localStorage.removeItem('tk_gem_model');return ''}return k}catch(e){return ''}};
 const gemKey=()=>gemOwn()||gemTeam().key||'';
 const gemModel=()=>{try{return (gemOwn()?localStorage.getItem('tk_gem_model'):'')||gemTeam().model||localStorage.getItem('tk_gem_model')||''}catch(e){return gemTeam().model||''}};
 async function gemTeamSave(key){const list=await gemModels(key);if(!list.length)throw new Error('Khoá không dùng được mô hình nào');const model=gemPickDefault(list);
@@ -1653,7 +1654,7 @@ async function twRun(useAI){
         prog(`Tập ${i+1}/${sel.length} – đang lưu lên máy chủ…`);o.tid=await twSaveTap(TW.hsId,o.name,o.path,await blob.arrayBuffer())}catch(err){o.err=err.message}
       twOutRender()}
     const ok=TW.out.filter(o=>o.tid).length; toast(ok?`Đã tạo xong ${ok} tập – mở hồ sơ để sửa online hoặc tải về`:'Không tạo được tập nào');
-  }catch(err){let msg=err.message;if(/API key not valid|API_KEY_INVALID|permission|403/i.test(msg))msg='Khoá AI không hợp lệ ('+msg+'). '+(gemOwn()?'Bấm “Bỏ khoá riêng” rồi dán lại khoá đúng (bắt đầu bằng AIza…).':'Quản lý tổ bấm “Đổi khoá chung…” và dán lại khoá đúng (bắt đầu bằng AIza…).');
+  }catch(err){let msg=err.message;if(/API key not valid|API_KEY_INVALID|permission|403/i.test(msg))msg='Khoá AI không hợp lệ ('+msg+'). '+(gemOwn()?'Bấm “Bỏ khoá riêng” rồi dán lại khoá đúng (dạng AIza… hoặc AQ.…).':'Quản lý tổ bấm “Đổi khoá chung…” và dán lại khoá đúng (dạng AIza… hoặc AQ.…).');
     toast('Lỗi: '+msg);const el=$('#tmProg');if(el)el.innerHTML=`<div class="warnbox">${esc(msg)}</div>`}
   TW.busy=false; if(!$('#tmProg .warnbox'))prog(''); ['#twRun','#twRunAI'].forEach(s=>{const b=$(s);if(b)b.disabled=false});
 }
@@ -1664,15 +1665,15 @@ function twAiBox(){const T=gemTeam(),own=gemOwn();
   if(T.key&&!own)return `<div class="tmrow"><span style="color:#15803d">✓ Đang dùng <b>khoá AI chung của tổ</b>${T.model?` (mô hình ${esc(T.model)}, tự chọn)`:''} – không cần nhập gì.</span>${isAdmin()?'<button id="twKeyEdit">Đổi khoá chung…</button>':''}</div>`+share;
   if(own)return `<div class="tmrow"><span>Đang dùng <b>khoá AI riêng</b> trên máy này.</span><button id="twKeyOwnDel">Bỏ khoá riêng${T.key?' – dùng khoá chung của tổ':''}</button>${isAdmin()?'<button id="twKeyEdit">Cài khoá chung cho tổ…</button>':''}</div>`+share;
   return (isAdmin()?`<div class="warnbox" style="background:var(--acc2);color:var(--ink)"><b>Cài khoá AI dùng chung cho cả tổ</b> (làm một lần): vào <b>aistudio.google.com</b> → đăng nhập Google → <b>Get API key</b> → <b>Create API key</b> → chép khoá dán vào đây. Mọi thành viên sẽ dùng chung, không phải nhập lại.
-     <div class="tmrow" style="margin-top:8px"><input id="twKeyNew" type="password" autocomplete="new-password" name="gemini-team-key" placeholder="Dán khoá API (bắt đầu bằng AIza…)" style="width:320px"><button class="pri" id="twKeySave">Lưu khoá chung</button></div></div>`
+     <div class="tmrow" style="margin-top:8px"><input id="twKeyNew" type="password" autocomplete="new-password" name="gemini-team-key" placeholder="Dán khoá API (dạng AIza… hoặc AQ.…)" style="width:320px"><button class="pri" id="twKeySave">Lưu khoá chung</button></div></div>`
     :`<div class="warnbox">Tổ chưa có khoá AI dùng chung – nhờ <b>quản lý tổ</b> mở mục Thuyết minh để cài (một lần). Hoặc dán khoá riêng của bạn:
      <div class="tmrow" style="margin-top:8px"><input id="twKeyOwn" type="password" autocomplete="new-password" name="gemini-own-key" placeholder="Khoá lấy tại aistudio.google.com" style="width:320px"><button id="twKeyOwnSave">Dùng khoá này</button></div></div>`)+share}
 function twAiBind(W){
-  const sv=W.querySelector('#twKeySave');if(sv)sv.onclick=async()=>{const k=W.querySelector('#twKeyNew').value.trim();if(!k){toast('Dán khoá trước');return}if(!/^AIza/.test(k)){toast('Khoá Gemini phải bắt đầu bằng AIza… – kiểm tra lại');return}sv.disabled=true;
+  const sv=W.querySelector('#twKeySave');if(sv)sv.onclick=async()=>{const k=W.querySelector('#twKeyNew').value.trim();if(!k){toast('Dán khoá trước');return}if(!GEM_KEY_RE.test(k)){toast('Khoá không đúng dạng (khoá Gemini là chuỗi dài, VD AIza… hoặc AQ.…) – kiểm tra lại');return}sv.disabled=true;
     try{const m=await gemTeamSave(k);try{localStorage.removeItem('tk_gem_key');localStorage.removeItem('tk_gem_model')}catch(e){}toast('Đã lưu khoá chung cho cả tổ – mô hình '+m);twRender()}catch(e){toast('Khoá không hợp lệ: '+e.message);sv.disabled=false}};
-  const ed=W.querySelector('#twKeyEdit');if(ed)ed.onclick=()=>modal(`<h3>Khoá AI dùng chung cho cả tổ</h3><p class="hint">Dán khoá mới lấy tại aistudio.google.com → Get API key. Thành viên đã duyệt đều dùng được khoá này.</p><input id="k_n" type="password" autocomplete="new-password" placeholder="AIza…">`,
-    async bg=>{const k=bg.querySelector('#k_n').value.trim();if(!/^AIza/.test(k)){showErr(bg,'Khoá Gemini phải bắt đầu bằng AIza…');return false}try{const m=await gemTeamSave(k);toast('Đã đổi khoá chung – mô hình '+m);setTimeout(twRender,300)}catch(e){showErr(bg,'Khoá không hợp lệ: '+e.message);return false}},'Lưu');
-  const os=W.querySelector('#twKeyOwnSave');if(os)os.onclick=async()=>{const k=W.querySelector('#twKeyOwn').value.trim();if(!/^AIza/.test(k)){toast('Khoá Gemini phải bắt đầu bằng AIza…');return}os.disabled=true;
+  const ed=W.querySelector('#twKeyEdit');if(ed)ed.onclick=()=>modal(`<h3>Khoá AI dùng chung cho cả tổ</h3><p class="hint">Dán khoá mới lấy tại aistudio.google.com → Get API key. Thành viên đã duyệt đều dùng được khoá này.</p><input id="k_n" type="password" autocomplete="new-password" placeholder="AIza… hoặc AQ.…">`,
+    async bg=>{const k=bg.querySelector('#k_n').value.trim();if(!GEM_KEY_RE.test(k)){showErr(bg,'Khoá không đúng dạng (VD AIza… hoặc AQ.…)');return false}try{const m=await gemTeamSave(k);toast('Đã đổi khoá chung – mô hình '+m);setTimeout(twRender,300)}catch(e){showErr(bg,'Khoá không hợp lệ: '+e.message);return false}},'Lưu');
+  const os=W.querySelector('#twKeyOwnSave');if(os)os.onclick=async()=>{const k=W.querySelector('#twKeyOwn').value.trim();if(!GEM_KEY_RE.test(k)){toast('Khoá không đúng dạng (VD AIza… hoặc AQ.…)');return}os.disabled=true;
     try{const m=gemPickDefault(await gemModels(k));localStorage.setItem('tk_gem_key',k);localStorage.setItem('tk_gem_model',m);toast('Đã lưu khoá riêng trên máy này');twRender()}catch(e){toast('Khoá không hợp lệ: '+e.message);os.disabled=false}};
   const od=W.querySelector('#twKeyOwnDel');if(od)od.onclick=()=>{try{localStorage.removeItem('tk_gem_key');localStorage.removeItem('tk_gem_model')}catch(e){}twRender()};
 }
