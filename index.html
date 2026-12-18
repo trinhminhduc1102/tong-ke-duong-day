@@ -236,6 +236,7 @@ tr:hover .rowbtns{opacity:1}
     <div class="top">
       <button class="pri" id="btnNew">+ Tạo dự án</button><button class="pri" id="btnTwNew" style="display:none">+ Tạo hồ sơ thuyết minh</button>
       <button id="btnImp">⇪ Nhập từ file Excel…</button>
+      <button id="btnChkS" title="Đọc file Excel bảng kê đã làm, tính lại khối lượng và so với sheet liệt kê trong file – chỉ kiểm tra, không nhập">🔎 Kiểm tra file bảng kê…</button>
       <button id="btnDxf">📐 Nhập mặt cắt dọc (DXF)…</button>
       <button id="btnDash">📊 Theo dõi dự án</button>
       <input id="q" type="search" name="tim-kiem-du-an" autocomplete="off" placeholder="Tìm dự án…">
@@ -811,7 +812,7 @@ function modal(html,onOk,okText='Lưu',cancelText='Huỷ'){
 function showErr(bg,msg){let el=bg.querySelector('.ferr');if(!el){el=document.createElement('div');el.className='warnbox ferr';el.style.marginTop='12px';bg.querySelector('.row').before(el)}el.textContent=msg}
 
 $('#btnNew').onclick=()=>projectForm(null);
-$('#btnImp').onclick=()=>importDialog();
+$('#btnImp').onclick=()=>importDialog();$('#btnChkS').onclick=()=>checkDialog();
 /* ---------------- Nhập mặt cắt dọc từ AutoCAD (DXF) ---------------- */
 function dxfText(buf){
   const head=new TextDecoder('latin1').decode(buf.slice(0,60000));
@@ -1602,7 +1603,7 @@ const TW={mau:null,docs:null,out:[],busy:false,pairs:null,hsId:(()=>{try{return 
 function setMode(m){
   appMode=m; try{localStorage.setItem('tk_mode',m)}catch(e){}
   document.querySelectorAll('.modesw button').forEach(b=>b.classList.toggle('on',b.dataset.m===m));
-  ['#btnNew','#btnImp','#btnDxf','#btnDash'].forEach(s=>{const b=$(s);if(b)b.style.display=m==='tk'?'':'none'});
+  ['#btnNew','#btnImp','#btnChkS','#btnDxf','#btnDash'].forEach(s=>{const b=$(s);if(b)b.style.display=m==='tk'?'':'none'});
   $('#btnTwNew').style.display=m==='tm'?'':'none'; $('#q').value=''; $('#q').placeholder=m==='tm'?'Tìm hồ sơ thuyết minh…':'Tìm dự án…';
   if(m==='tm'){(async()=>{if(curId){if(dirty)await flushSave();watchProject(null);curId=null;cur=null;rows=[]}twWatchList();if(TWV.id&&twHs.has(TWV.id))twOpen(TWV.id);else twHome()})()}
   else{twCloseView();renderList();renderDash()}
@@ -2613,6 +2614,112 @@ async function twDocsDialog(h){
       if(taps.length)twAiHsRun(h,[],taps,text);},can?'Lưu':'Đóng',can?'Huỷ':'');
 }
 
+/* ================= KIỂM TRA FILE BẢNG KÊ: so liệt kê khối lượng trong file với số tính lại từ bảng kê ================= */
+// Đọc file Excel bảng kê (kể cả font TCVN3): lấy bảng kê (Tongke/TKCQ) như khi nhập, tính lại liệt kê,
+// rồi so với sheet liệt kê vật liệu có sẵn trong file. Không thay đổi dữ liệu dự án.
+function ckFindLk(wb){
+  const out=[];
+  wb.SheetNames.forEach(n=>{let a;try{a=sheetAoa(wb,n)}catch(e){return}
+    const h=findRow(a,[/tên vật liệu|tên vật tư|tên thiết bị|danh mục/,/số lượng|khối lượng/],60);if(h<0)return;
+    out.push({n,h,score:(/liet ?ke|liệt kê|lk/i.test(n)?5:0)+(/full|tong|tổng/i.test(n)?2:0)-(/hien trang|ht|thu hoi/i.test(n)?3:0)})});
+  return out.sort((a,b)=>b.score-a.score);
+}
+function ckParseLk(aoa,h){
+  const H=(aoa[h]||[]).map(low);const find=re=>H.findIndex(x=>re.test(x));
+  let cTen=find(/tên vật liệu|tên vật tư|tên thiết bị|danh mục/),cMa=find(/mã hiệu|ký hiệu|mã/),cDv=find(/đơn vị|đvt/),cSl=find(/số lượng|khối lượng/),cGc=find(/ghi chú/);
+  if(cSl<0)throw new Error('Không thấy cột "Số lượng" trong sheet liệt kê');
+  const items=[];let grp='';
+  for(let r=h+1;r<aoa.length;r++){const row=aoa[r]||[];const ten=vn(String(row[cTen]??'')).trim(),ma=cMa>=0?vn(String(row[cMa]??'')).trim():'',dv=cDv>=0?vn(String(row[cDv]??'')).trim():'';
+    const v=row[cSl];const sl=typeof v==='number'?v:(String(v).trim()?num(vn(String(v))):null);
+    if(!ma&&ten&&(sl==null||sl==='')){grp=ten;continue}
+    if(!ma||sl==null||isNaN(sl))continue;if(/^\d+$/.test(ma)&&+ma<20&&!ten)continue; // dòng đánh số cột
+    if(/^t[ấâa]n$/i.test(dv))continue; // dòng quy đổi tấn
+    items.push({r:r+1,ten,ma,dv,sl:+sl,gc:cGc>=0?vn(String(row[cGc]??'')).trim():'',grp})}
+  return items;
+}
+const ckKey=s=>vn(String(s||'')).replace(/\s+/g,'').toUpperCase().replace(/Đ/g,'D');
+function ckCompute(fileRows){ // tính liệt kê từ bảng kê trong file (tạm thay bảng kê đang mở)
+  const R0=rows,X0=cur&&cur.cqx;try{rows=fileRows;if(cur)cur.cqx=[];return calcLietke()}finally{rows=R0;if(cur)cur.cqx=X0}
+}
+async function checkDialog(){
+  if(typeof XLSX==='undefined'){toast('Chưa tải được thư viện Excel (cần có mạng) – thử lại sau');return}
+  let wb=null,fileName='';
+  const bg=modal(`<h3>🔎 Kiểm tra file bảng kê</h3>
+    <p class="hint">Chọn file Excel bảng kê đã làm (.xls/.xlsx, đọc được font TCVN3). Phần mềm đọc bảng kê trong file, <b>tính lại khối lượng</b> rồi <b>so với sheet liệt kê vật liệu có sẵn trong file</b>, chỉ ra chỗ lệch. Chỉ kiểm tra – không thay đổi dữ liệu dự án (muốn đưa bảng kê vào phần mềm thì dùng <b>Nhập Excel</b> như bình thường).</p>
+    <label>File Excel</label><input type="file" id="ck_f" accept=".xls,.xlsx,.xlsm">
+    <div id="ck_opts" style="display:none">
+      <div style="display:flex;gap:10px"><div style="flex:1"><label>Sheet bảng kê đường dây</label><select id="ck_tk"></select></div><div style="flex:1"><label>Sheet cáp quang</label><select id="ck_cq"></select></div></div>
+      <div style="display:flex;gap:10px"><div style="flex:1"><label>Sheet liệt kê cần kiểm tra</label><select id="ck_lk"></select></div><div style="flex:1"><label>Khối lượng tính theo</label><select id="ck_src"><option value="file">Bảng kê trong file này</option>${cur&&rows.length?`<option value="proj">Bảng kê của dự án đang mở “${esc(cur.name)}”</option>`:''}</select></div></div>
+      <label>Loại cáp quang gán cho khoảng cột trong sheet cáp quang</label><select id="ck_cab"></select>
+      <label style="display:flex;gap:8px;align-items:center"><input type="checkbox" id="ck_only" checked style="width:auto"> Chỉ hiện các dòng lệch / thiếu</label>
+      <div id="ck_res" style="margin-top:10px"></div></div>`,async()=>{},'Đóng','');
+  bg.querySelector('.modal').style.width='min(1100px,96vw)';
+  const $b=s=>bg.querySelector(s);let last=null;
+  const calcOf=()=>{let calcRows;
+      if($b('#ck_src').value==='proj')calcRows=rows;
+      else{const stk=$b('#ck_tk').value;if(!stk)throw new Error('Chọn sheet bảng kê');const tk=parseTongke(sheetAoa(wb,stk));
+        const scq=$b('#ck_cq').value;if(scq){const cq=parseCq(sheetAoa(wb,scq));mergeCq(tk.rows,cq,$b('#ck_cab').value)}normCodes(tk.rows);calcRows=tk.rows}
+      return calcRows};
+  const pick=(lks)=>{ // chọn sheet liệt kê khớp nhiều mã nhất với số tính lại (file có thể chứa sheet của dự án khác)
+    let lk;try{lk=ckCompute(calcOf())}catch(e){return lks[0]&&lks[0].n}
+    const C={};lk.items.filter(x=>x.raw).forEach(x=>C[ckKey(x.ma)]=x);let best=null,bs=-1;
+    lks.forEach(c=>{let sc=0;try{ckParseLk(sheetAoa(wb,c.n),c.h).forEach(x=>{const k=C[ckKey(x.ma)];if(k&&x.sl){sc+=1;if(Math.abs(x.sl-k.sl)<=Math.max(.05,k.sl*.002)||Math.abs(x.sl-k.raw)<=Math.max(.05,k.raw*.002))sc+=2}})}catch(e){}
+      sc+=c.score*0.1;if(sc>bs){bs=sc;best=c.n}});return best};
+  const run=()=>{const box=$b('#ck_res');
+    try{
+      const calcRows=calcOf();
+      const lk=ckCompute(calcRows);const lkn=$b('#ck_lk').value;if(!lkn)throw new Error('File không có sheet liệt kê vật liệu (cần có cột "Tên vật liệu" và "Số lượng")');
+      const a=sheetAoa(wb,lkn);const h=ckFindLk({SheetNames:[lkn],Sheets:wb.Sheets}).find(x=>x.n===lkn)?.h??findRow(a,[/số lượng|khối lượng/],60);
+      const fi=ckParseLk(a,h);
+      const F={};fi.forEach(x=>{const k=ckKey(x.ma);(F[k]=F[k]||{ma:x.ma,ten:x.ten,dv:x.dv,sl:0,rs:[]}).sl+=x.sl;F[k].rs.push(x.r)});
+      const C={};lk.items.filter(x=>x.raw).forEach(x=>{C[ckKey(x.ma)]={ma:x.ma,ten:x.ten,dv:x.dvt,raw:x.raw,sl:x.sl,hh:num(x.hh)}});(lk.unknown||[]).forEach(x=>{C[ckKey(x.ma)]=C[ckKey(x.ma)]||{ma:x.ma,ten:'(mã chưa có trong danh mục)',dv:'',raw:x.sl,sl:x.sl,hh:0}});
+      lk.th.forEach(x=>{});
+      const keys=[...new Set([...Object.keys(C),...Object.keys(F).filter(k=>F[k].sl)])];
+      const tol=v=>Math.max(0.05,Math.abs(v)*0.002);
+      const res=keys.map(k=>{const c=C[k],f=F[k];const fs=f?f.sl:null;let st,d='';
+        if(c&&f){if(Math.abs(fs-c.sl)<=tol(c.sl))st='ok';else if(Math.abs(fs-c.raw)<=tol(c.raw))st=c.hh?'okraw':'ok';else{st='diff';d=fs-c.sl}}
+        else if(c&&!f)st=/t[ậa]n d[ụu]ng|\(TD\)/i.test(c.ma+' '+c.ten)?'td':'miss';else st='extra';
+        return {k,ma:(c||f).ma,ten:(f&&f.ten)||(c&&c.ten)||'',dv:(c&&c.dv)||(f&&f.dv)||'',fs,raw:c?c.raw:null,sl:c?c.sl:null,hh:c?c.hh:0,st,d,rs:f?f.rs:[]}});
+      const ord={diff:0,miss:1,extra:2,okraw:3,td:4,ok:5};res.sort((x,y)=>ord[x.st]-ord[y.st]||x.ma.localeCompare(y.ma));
+      const cnt=s=>res.filter(x=>x.st===s).length;
+      const towers=calcRows.filter(r=>r.type!=='sec');const noCot=towers.filter(r=>!r.cot&&(r.vt||num(r.kc))).length,noKc=towers.filter((r,i)=>r.cot&&!num(r.kc)).length;
+      last={res,fileName,lkn,lk,towers:towers.length};
+      const show=$b('#ck_only').checked?res.filter(x=>x.st==='diff'||x.st==='miss'||x.st==='extra'):res;
+      const lab={ok:'<span style="color:#15803d">✓ khớp</span>',okraw:'<span style="color:#b45309">≈ khớp nhưng chưa cộng hao hụt</span>',diff:'<b style="color:#c00">✗ lệch</b>',miss:'<b style="color:#c00">thiếu trong liệt kê</b>',extra:'<b style="color:#b45309">có trong liệt kê, bảng kê không có</b>',td:'<span class="hint">tận dụng – không liệt kê</span>'};
+      const f2=v=>v==null?'':fmt(v,2);
+      box.innerHTML=`<div style="background:${cnt('diff')+cnt('miss')+cnt('extra')?'#fff7ed':'#f0fdf4'};border-radius:6px;padding:10px 12px;line-height:1.7">
+        Bảng kê: <b>${towers.length}</b> vị trí, tổng khoảng cột <b>${fmt(lk.len,1)} m</b>${noCot?` · <span style="color:#c00">${noCot} vị trí chưa có loại cột</span>`:''}.
+        Liệt kê trong sheet <b>${esc(lkn)}</b>: ${fi.length} dòng có số lượng.<br>
+        Kết quả: <b style="color:#15803d">${cnt('ok')} khớp</b> · <b style="color:#b45309">${cnt('okraw')} khớp nhưng chưa cộng hao hụt</b> · <b style="color:#c00">${cnt('diff')} lệch</b> · <b style="color:#c00">${cnt('miss')} thiếu trong liệt kê</b> · <b style="color:#b45309">${cnt('extra')} thừa trong liệt kê</b>${cnt('td')?` · <span class="hint">${cnt('td')} mã tận dụng (TD) không có trong liệt kê – bỏ qua</span>`:''}
+        <button id="ck_x" style="margin-left:8px">⤓ Xuất báo cáo Excel</button></div>
+        <div style="max-height:50vh;overflow:auto;margin-top:8px"><table class="lk"><thead><tr><th>Mã hiệu</th><th>Tên vật liệu</th><th>ĐV</th><th>Trong file</th><th>Tính lại (chưa HH)</th><th>Tính lại (có HH)</th><th>Chênh lệch</th><th>Kết quả</th><th>Dòng trong file</th></tr></thead>
+        <tbody>${show.map(x=>`<tr${x.st==='diff'||x.st==='miss'?' style="background:#fef2f2"':''}><td class="mono">${esc(x.ma)}</td><td>${esc(x.ten)}</td><td>${esc(x.dv)}</td><td style="text-align:right">${f2(x.fs)}</td><td style="text-align:right">${f2(x.raw)}</td><td style="text-align:right">${x.hh?f2(x.sl)+` <small class="hint">(+${x.hh}%)</small>`:f2(x.sl)}</td><td style="text-align:right">${x.d!==''?(x.d>0?'+':'')+f2(x.d):''}</td><td>${lab[x.st]}</td><td class="hint">${x.rs.slice(0,4).join(', ')}</td></tr>`).join('')||'<tr><td colspan="9" class="empty">Không có dòng lệch 🎉</td></tr>'}</tbody></table></div>
+        <p class="hint">“Thiếu trong liệt kê”: bảng kê có mã này nhưng sheet liệt kê không ghi (hoặc ghi 0). “Thừa”: liệt kê có số lượng nhưng bảng kê không có mã đó – có thể là vật liệu thêm thủ công, hoặc mã viết khác nhau giữa 2 sheet. Hao hụt lấy theo danh mục thiết bị của dự án đang mở / danh mục chung.</p>`;
+      $b('#ck_x').onclick=()=>ckExport(last);
+    }catch(e){box.innerHTML=`<div class="warnbox">${esc(e.message)}</div>`}};
+  $b('#ck_f').onchange=async e=>{const f=e.target.files[0];if(!f)return;fileName=f.name;
+    try{wb=XLSX.read(await f.arrayBuffer(),{type:'array'})}catch(err){showErr(bg,'Không đọc được file: '+err.message);return}
+    const det=detectSheets(wb),lks=ckFindLk(wb);
+    const opt=(sel,none)=>`<option value="">${none}</option>`+wb.SheetNames.map(n=>`<option ${sel===n?'selected':''}>${esc(n)}</option>`).join('');
+    $b('#ck_tk').innerHTML=opt(det.tk[0]&&det.tk[0].n,'(không có)');$b('#ck_cq').innerHTML=opt(det.cq[0]&&det.cq[0].n,'(không có)');const cabs=[...(catalog||[]),...projCat()].filter(c=>c.nhom==='CQ'&&c.ma).map(c=>c.ma);
+    $b('#ck_cab').innerHTML='<option value="">(không gán)</option>'+[...new Set(cabs)].map((c,i)=>`<option ${i===0?'selected':''}>${esc(c)}</option>`).join('');
+    $b('#ck_lk').innerHTML=opt(pick(lks),'(chọn sheet)');
+    $b('#ck_opts').style.display='';['#ck_tk','#ck_cq','#ck_lk','#ck_src','#ck_cab','#ck_only'].forEach(s=>$b(s).onchange=run);run()};
+}
+async function ckExport(L){if(!L)return;
+  try{await loadScript('https://cdnjs.cloudflare.com/ajax/libs/exceljs/4.4.0/exceljs.min.js')}catch(e){toast('Chưa tải được thư viện Excel');return}
+  const wb=new ExcelJS.Workbook();const ws=wb.addWorksheet('KiemTra');const F='Arial';
+  ws.columns=[{width:22},{width:44},{width:8},{width:14},{width:16},{width:16},{width:13},{width:34},{width:16}];
+  ws.mergeCells(1,1,1,9);ws.getCell(1,1).value='KẾT QUẢ KIỂM TRA LIỆT KÊ VẬT LIỆU – '+L.fileName+' (sheet '+L.lkn+')';ws.getCell(1,1).font={name:F,size:12,bold:true};
+  ws.getCell(2,1).value=`Bảng kê: ${L.towers} vị trí, tổng khoảng cột ${fmt(L.lk.len,1)} m. Ngày kiểm tra: ${new Date().toLocaleDateString('vi-VN')}`;ws.getCell(2,1).font={name:F,size:10,italic:true};
+  const H=['Mã hiệu','Tên vật liệu','ĐV','Trong file','Tính lại (chưa HH)','Tính lại (có HH)','Chênh lệch','Kết quả','Dòng trong file'];
+  const lab={ok:'Khớp',okraw:'Khớp nhưng chưa cộng hao hụt',diff:'LỆCH',miss:'Thiếu trong liệt kê',extra:'Có trong liệt kê, bảng kê không có',td:'Tận dụng – không liệt kê'};
+  H.forEach((h,j)=>{const c=ws.getCell(4,j+1);c.value=h;c.font={name:F,size:10,bold:true};c.fill={type:'pattern',pattern:'solid',fgColor:{argb:'FFF2F2F2'}};c.alignment={horizontal:'center',vertical:'middle',wrapText:true}});
+  L.res.forEach((x,i)=>{const r=ws.getRow(5+i);[x.ma,x.ten,x.dv,x.fs,x.raw,x.sl,x.d===''?null:x.d,lab[x.st],x.rs.join(', ')].forEach((v,j)=>{const c=r.getCell(j+1);c.value=v==null?null:(typeof v==='number'?Math.round(v*100)/100:v);c.font={name:F,size:10,bold:x.st==='diff'||x.st==='miss'};if(typeof v==='number')c.numFmt='#,##0.##'});
+    if(x.st!=='ok'&&x.st!=='td')r.getCell(8).fill={type:'pattern',pattern:'solid',fgColor:{argb:x.st==='okraw'||x.st==='extra'?'FFFFF4D6':'FFFDE2E2'}}});
+  const buf=await wb.xlsx.writeBuffer();const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([buf]));a.download='Kiem tra liet ke - '+L.fileName.replace(/\.[^.]+$/,'')+'.xlsx';document.body.appendChild(a);a.click();setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove()},1000);
+}
+
 function projectForm(p){
   const bgf=modal(`<h3>${p?'Sửa thông tin dự án':'Tạo dự án mới'}</h3>
     <label>Tên dự án *</label><input id="f_name" value="${esc(p?.name)}" placeholder="VD: Xuất tuyến 110kV sau TBA 220kV Ninh Bình 2">
@@ -2669,7 +2776,7 @@ async function openProject(id){
 function renderHead(){
   const ph=$('#work .ph'); if(!ph||!cur) return;
   ph.innerHTML=`<div><h2>${esc(cur.name)}</h2><div class="meta">${[cur.tinh,cur.cdt,cur.gd].filter(Boolean).map(esc).join(' · ')}${cur.gc?' · '+esc(cur.gc):''}${cur.phuTrach?` · phụ trách: ${esc(memberName(cur.phuTrach))}`:''}${(cur.nhanSu||[]).length?` · nhân sự: ${cur.nhanSu.map(id=>esc(memberName(id))).join(', ')}`:''} · <b style="color:${TT_COLOR[cur.trangThai||'Đang làm']}">${esc(cur.trangThai||'Đang làm')}</b>${cur.updatedBy?` · sửa lần cuối: ${esc(memberName(cur.updatedBy))} ${fmtTime(cur.updatedAt)}`:''}</div></div>
-   <div class="act">${cur.isMau?'<button class="pri" id="bFromMau">+ Tạo dự án từ mẫu này</button>':''}${cur.isMau?'':`<button id="bNs" title="Thêm thành viên cùng chỉnh sửa dự án">👥 Nhân sự${(cur.nhanSu||[]).length?' ('+cur.nhanSu.length+')':''}</button>`}<button id="bImp">Nhập Excel</button><button id="bEdit">Sửa thông tin</button><button id="bDup">Nhân bản</button><button id="bXlsx">Xuất Excel</button><button id="bDel" class="danger">Xoá</button></div>`;
+   <div class="act">${cur.isMau?'<button class="pri" id="bFromMau">+ Tạo dự án từ mẫu này</button>':''}${cur.isMau?'':`<button id="bNs" title="Thêm thành viên cùng chỉnh sửa dự án">👥 Nhân sự${(cur.nhanSu||[]).length?' ('+cur.nhanSu.length+')':''}</button>`}<button id="bImp">Nhập Excel</button><button id="bEdit">Sửa thông tin</button><button id="bDup">Nhân bản</button><button id="bXlsx">Xuất Excel</button><button id="bChk" title="Đọc file Excel bảng kê đã làm, tính lại khối lượng và so với sheet liệt kê trong file">🔎 Kiểm tra bảng kê</button><button id="bDel" class="danger">Xoá</button></div>`;
   $('#bEdit').onclick=()=>projectForm(cur);
   const bns=$('#bNs'); if(bns) bns.onclick=()=>staffDialog();
   const fmb=$('#bFromMau'); if(fmb) fmb.onclick=()=>{projectForm(null);setTimeout(()=>{const sel=document.querySelector('#f_mau');if(sel){sel.value=curId;sel.onchange()}},50)};
@@ -2684,7 +2791,7 @@ function renderHead(){
     ph.style.flexWrap='wrap';ph.appendChild(ro)}
   $('#bImp').onclick=()=>importDialog();
   $('#bDup').onclick=dupProject;
-  $('#bXlsx').onclick=exportXlsx;
+  $('#bXlsx').onclick=exportXlsx;$('#bChk').onclick=checkDialog;
   $('#bDel').onclick=()=>modal(`<h3>Xoá dự án?</h3><p>Xoá <b>${esc(cur.name)}</b> và toàn bộ bảng kê (${rows.length} dòng) khỏi thư mục chung. Không khôi phục được, trừ khi quản lý đã tải bản sao lưu trước đó.</p><label>Gõ <b>xoa</b> để xác nhận</label><input id="f_c">`,
     async bg=>{ if(bg.querySelector('#f_c').value.trim().toLowerCase()!=='xoa'){showErr(bg,'Gõ đúng chữ xoa');return false}
       await (await pdir()).removeEntry(curId+'.json'); delete metaCache[curId+'.json']; closeProject(); await loadList() },'Xoá');
