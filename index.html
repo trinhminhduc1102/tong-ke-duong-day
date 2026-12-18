@@ -2632,12 +2632,29 @@ function ckParseLk(aoa,h){
   for(let r=h+1;r<aoa.length;r++){const row=aoa[r]||[];const ten=vn(String(row[cTen]??'')).trim(),ma=cMa>=0?vn(String(row[cMa]??'')).trim():'',dv=cDv>=0?vn(String(row[cDv]??'')).trim():'';
     const v=row[cSl];const sl=typeof v==='number'?v:(String(v).trim()?num(vn(String(v))):null);
     if(!ma&&ten&&(sl==null||sl==='')){grp=ten;continue}
-    if(!ma||sl==null||isNaN(sl))continue;if(/^\d+$/.test(ma)&&+ma<20&&!ten)continue; // dòng đánh số cột
+    if((!ma&&!ten)||sl==null||isNaN(sl))continue;if(/^\d+$/.test(ma)&&+ma<20&&(!ten||/^\d+$/.test(ten)))continue; // dòng đánh số cột
     if(/^t[ấâa]n$/i.test(dv))continue; // dòng quy đổi tấn
     items.push({r:r+1,ten,ma,dv,sl:+sl,gc:cGc>=0?vn(String(row[cGc]??'')).trim():'',grp})}
   return items;
 }
-const ckKey=s=>vn(String(s||'')).replace(/\s+/g,'').toUpperCase().replace(/Đ/g,'D');
+const ckN=s=>twUnacc0(String(s||'')).toLowerCase().replace(/[^a-z0-9]/g,'');
+function twUnacc0(s){return s.normalize('NFD').replace(/[\u0300-\u036f]/g,'').replace(/đ/g,'d').replace(/Đ/g,'D')}
+const ckBase=s=>ckN(String(s||'').split(/\s[–-]\s|\s[–-]|[–]\s?/)[0]);
+const ckWords=s=>twUnacc0(String(s||'').split(/\s[–-]\s|[–]/)[0]).toLowerCase().split(/[^a-z0-9]+/).filter(Boolean);
+// ghép 1 dòng liệt kê trong file với 1 mã tính lại: theo mã; mã dạng "4T30-32" (số móng × mã); dòng không ghi mã thì theo tên vật liệu
+function ckMatch(x,C){
+  const k=ckKey(x.ma);if(x.ma&&C[k])return {k,m:1};
+  if(x.ma){const mm=x.ma.match(/^(\d+)\s*([A-Za-zĐđ].*)$/);if(mm&&C[ckKey(mm[2])])return {k:ckKey(mm[2]),m:+mm[1]};return {k,m:1}}
+  const nm=ckN(x.ten),bn=ckBase(x.ten);if(!nm)return null;
+  let best=null,bs=0;
+  for(const [ck,c] of Object.entries(C)){let sc=0;
+    if(ckN(c.ten)===nm)sc=100;
+    else if(bn&&ckBase(c.ten)===bn)sc=90;
+    else{const cc=ckN(c.ma);if(cc.length>=5&&nm.includes(cc))sc=60+cc.length;
+      else{const a=new Set(ckWords(x.ten)),b=new Set(ckWords(c.ten));const inter=[...a].filter(w=>b.has(w)).length;const j=inter/(new Set([...a,...b]).size||1);if(j>=0.75)sc=50*j}}
+    if(sc>bs){bs=sc;best=ck}}
+  return best?{k:best,m:1}:null}
+const ckKey=s=>String(s||'').replace(/\s+/g,'').toUpperCase().replace(/Đ/g,'D');
 function ckCompute(fileRows){ // tính liệt kê từ bảng kê trong file (tạm thay bảng kê đang mở)
   const R0=rows,X0=cur&&cur.cqx;try{rows=fileRows;if(cur)cur.cqx=[];return calcLietke()}finally{rows=R0;if(cur)cur.cqx=X0}
 }
@@ -2663,7 +2680,7 @@ async function checkDialog(){
   const pick=(lks)=>{ // chọn sheet liệt kê khớp nhiều mã nhất với số tính lại (file có thể chứa sheet của dự án khác)
     let lk;try{lk=ckCompute(calcOf())}catch(e){return lks[0]&&lks[0].n}
     const C={};lk.items.filter(x=>x.raw).forEach(x=>C[ckKey(x.ma)]=x);let best=null,bs=-1;
-    lks.forEach(c=>{let sc=0;try{ckParseLk(sheetAoa(wb,c.n),c.h).forEach(x=>{const k=C[ckKey(x.ma)];if(k&&x.sl){sc+=1;if(Math.abs(x.sl-k.sl)<=Math.max(.05,k.sl*.002)||Math.abs(x.sl-k.raw)<=Math.max(.05,k.raw*.002))sc+=2}})}catch(e){}
+    lks.forEach(c=>{let sc=0;try{ckParseLk(sheetAoa(wb,c.n),c.h).forEach(x=>{const mt=x.ma?ckMatch(x,C):null;const k=mt&&C[mt.k];if(k&&x.sl){sc+=1;if(Math.abs(x.sl-k.sl)<=Math.max(.05,k.sl*.002)||Math.abs(x.sl-k.raw)<=Math.max(.05,k.raw*.002))sc+=2}})}catch(e){}
       sc+=c.score*0.1;if(sc>bs){bs=sc;best=c.n}});return best};
   const run=()=>{const box=$b('#ck_res');
     try{
@@ -2671,15 +2688,14 @@ async function checkDialog(){
       const lk=ckCompute(calcRows);const lkn=$b('#ck_lk').value;if(!lkn)throw new Error('File không có sheet liệt kê vật liệu (cần có cột "Tên vật liệu" và "Số lượng")');
       const a=sheetAoa(wb,lkn);const h=ckFindLk({SheetNames:[lkn],Sheets:wb.Sheets}).find(x=>x.n===lkn)?.h??findRow(a,[/số lượng|khối lượng/],60);
       const fi=ckParseLk(a,h);
-      const F={};fi.forEach(x=>{const k=ckKey(x.ma);(F[k]=F[k]||{ma:x.ma,ten:x.ten,dv:x.dv,sl:0,rs:[]}).sl+=x.sl;F[k].rs.push(x.r)});
       const C={};lk.items.filter(x=>x.raw).forEach(x=>{C[ckKey(x.ma)]={ma:x.ma,ten:x.ten,dv:x.dvt,raw:x.raw,sl:x.sl,hh:num(x.hh)}});(lk.unknown||[]).forEach(x=>{C[ckKey(x.ma)]=C[ckKey(x.ma)]||{ma:x.ma,ten:'(mã chưa có trong danh mục)',dv:'',raw:x.sl,sl:x.sl,hh:0}});
-      lk.th.forEach(x=>{});
+      const F={};fi.forEach(x=>{if(!x.sl&&!x.ma)return;const mt=ckMatch(x,C);if(!mt)return;const k=mt.k;(F[k]=F[k]||{ma:x.ma||(C[k]&&C[k].ma)||x.ten,ten:x.ten,dv:x.dv,sl:0,rs:[]}).sl+=x.sl*mt.m;F[k].rs.push(x.r+(mt.m>1?' (×'+mt.m+')':x.ma?'':' (theo tên)'))});
       const keys=[...new Set([...Object.keys(C),...Object.keys(F).filter(k=>F[k].sl)])];
       const tol=v=>Math.max(0.05,Math.abs(v)*0.002);
       const res=keys.map(k=>{const c=C[k],f=F[k];const fs=f?f.sl:null;let st,d='';
         if(c&&f){if(Math.abs(fs-c.sl)<=tol(c.sl))st='ok';else if(Math.abs(fs-c.raw)<=tol(c.raw))st=c.hh?'okraw':'ok';else{st='diff';d=fs-c.sl}}
         else if(c&&!f)st=/t[ậa]n d[ụu]ng|\(TD\)/i.test(c.ma+' '+c.ten)?'td':'miss';else st='extra';
-        return {k,ma:(c||f).ma,ten:(f&&f.ten)||(c&&c.ten)||'',dv:(c&&c.dv)||(f&&f.dv)||'',fs,raw:c?c.raw:null,sl:c?c.sl:null,hh:c?c.hh:0,st,d,rs:f?f.rs:[]}});
+        return {k,ma:(c||f).ma,ten:(c&&c.ten)||(f&&f.ten)||'',dv:(c&&c.dv)||(f&&f.dv)||'',fs,raw:c?c.raw:null,sl:c?c.sl:null,hh:c?c.hh:0,st,d,rs:f?f.rs:[]}});
       const ord={diff:0,miss:1,extra:2,okraw:3,td:4,ok:5};res.sort((x,y)=>ord[x.st]-ord[y.st]||x.ma.localeCompare(y.ma));
       const cnt=s=>res.filter(x=>x.st===s).length;
       const towers=calcRows.filter(r=>r.type!=='sec');const noCot=towers.filter(r=>!r.cot&&(r.vt||num(r.kc))).length,noKc=towers.filter((r,i)=>r.cot&&!num(r.kc)).length;
@@ -2715,7 +2731,7 @@ async function ckExport(L){if(!L)return;
   const H=['Mã hiệu','Tên vật liệu','ĐV','Trong file','Tính lại (chưa HH)','Tính lại (có HH)','Chênh lệch','Kết quả','Dòng trong file'];
   const lab={ok:'Khớp',okraw:'Khớp nhưng chưa cộng hao hụt',diff:'LỆCH',miss:'Thiếu trong liệt kê',extra:'Có trong liệt kê, bảng kê không có',td:'Tận dụng – không liệt kê'};
   H.forEach((h,j)=>{const c=ws.getCell(4,j+1);c.value=h;c.font={name:F,size:10,bold:true};c.fill={type:'pattern',pattern:'solid',fgColor:{argb:'FFF2F2F2'}};c.alignment={horizontal:'center',vertical:'middle',wrapText:true}});
-  L.res.forEach((x,i)=>{const r=ws.getRow(5+i);[x.ma,x.ten,x.dv,x.fs,x.raw,x.sl,x.d===''?null:x.d,lab[x.st],x.rs.join(', ')].forEach((v,j)=>{const c=r.getCell(j+1);c.value=v==null?null:(typeof v==='number'?Math.round(v*100)/100:v);c.font={name:F,size:10,bold:x.st==='diff'||x.st==='miss'};if(typeof v==='number')c.numFmt='#,##0.##'});
+  L.res.forEach((x,i)=>{const r=ws.getRow(5+i);[x.ma,x.ten,x.dv,x.fs,x.raw,x.sl,x.d===''?null:x.d,lab[x.st],x.rs.join(', ')].forEach((v,j)=>{const c=r.getCell(j+1);c.value=v==null?null:(typeof v==='number'?Math.round(v*100)/100:v);c.font={name:F,size:10,bold:x.st==='diff'||x.st==='miss'};if(typeof v==='number')c.numFmt=Number.isInteger(Math.round(v*100)/100)?'#,##0':'#,##0.00'});
     if(x.st!=='ok'&&x.st!=='td')r.getCell(8).fill={type:'pattern',pattern:'solid',fgColor:{argb:x.st==='okraw'||x.st==='extra'?'FFFFF4D6':'FFFDE2E2'}}});
   const buf=await wb.xlsx.writeBuffer();const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([buf]));a.download='Kiem tra liet ke - '+L.fileName.replace(/\.[^.]+$/,'')+'.xlsx';document.body.appendChild(a);a.click();setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove()},1000);
 }
