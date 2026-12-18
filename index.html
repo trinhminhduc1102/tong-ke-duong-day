@@ -1444,22 +1444,43 @@ function tmAddMauDialog(after){
 async function gemCall(parts,onMsg,tries=4){
   const key=gemKey(); if(!key)throw new Error('Chưa có khoá AI – nhờ quản lý tổ cài khoá dùng chung (mục Thuyết minh → bước 3).');
   let model=gemModel(); if(!model){model=gemPickDefault(await gemModels(key));if(!model)throw new Error('Khoá AI không dùng được mô hình nào');try{localStorage.setItem('tk_gem_model',model)}catch(e){}}
+  let lastTO=false;
   for(let t=0;t<tries;t++){
-    const r=await fetch(GEM+'models/'+encodeURIComponent(model)+':generateContent',{method:'POST',headers:{'Content-Type':'application/json','x-goog-api-key':key},
-      body:JSON.stringify({contents:[{role:'user',parts}],generationConfig:{temperature:0.2,responseMimeType:'application/json'}})});
-    const j=await r.json().catch(()=>({}));
-    if(r.status===429||r.status===503){const w=20+t*20;onMsg&&onMsg(`AI đang giới hạn lượt gọi, chờ ${w} giây…`);await new Promise(s=>setTimeout(s,w*1000));continue}
-    if(!r.ok)throw new Error((j.error&&j.error.message)||('Lỗi '+r.status));
+    let r,j;
+    try{const ac=new AbortController();const tm=setTimeout(()=>ac.abort(),300000);
+      r=await fetch(GEM+'models/'+encodeURIComponent(model)+':generateContent',{method:'POST',signal:ac.signal,headers:{'Content-Type':'application/json','x-goog-api-key':key},
+        body:JSON.stringify({contents:[{role:'user',parts}],generationConfig:{temperature:0.2,maxOutputTokens:65536,responseMimeType:'application/json'}})});
+      clearTimeout(tm);j=await r.json().catch(()=>({}))}
+    catch(e){lastTO=true;onMsg&&onMsg('Mạng hoặc AI phản hồi quá lâu, thử lại…');await new Promise(s=>setTimeout(s,5000));continue}
+    const em=(j.error&&j.error.message)||'';
+    if(r.status===504||r.status===500||/deadline|timed? ?out|timeout/i.test(em)){lastTO=true;if(t>=1)break;onMsg&&onMsg('AI xử lý quá thời gian, thử lại…');await new Promise(s=>setTimeout(s,5000));continue}
+    if(r.status===429||r.status===503){lastTO=false;const w=20+t*20;onMsg&&onMsg(`AI đang giới hạn lượt gọi, chờ ${w} giây…`);await new Promise(s=>setTimeout(s,w*1000));continue}
+    if(!r.ok)throw new Error(em||('Lỗi '+r.status));
+    if(j.candidates&&j.candidates[0]&&j.candidates[0].finishReason==='MAX_TOKENS'){const e=new Error('AI trả lời bị cắt vì quá dài');e.tooLong=true;throw e}
     const txt=(j.candidates&&j.candidates[0]&&j.candidates[0].content&&j.candidates[0].content.parts||[]).map(p=>p.text||'').join('');
-    try{return JSON.parse(txt.replace(/^```(?:json)?\s*|\s*```$/g,''))}catch(e){if(t===tries-1)throw new Error('AI trả về dữ liệu không đọc được');}
+    try{return JSON.parse(txt.replace(/^```(?:json)?\s*|\s*```$/g,''))}catch(e){if(t===tries-1){const er=new Error('AI trả về dữ liệu không đọc được');er.tooLong=true;throw er}}
   }
+  if(lastTO){const e=new Error('AI xử lý quá thời gian');e.tooLong=true;throw e}
   throw new Error('AI bận, thử lại sau ít phút');
+}
+// gửi file lớn qua kho file của Gemini (Files API) – tối đa 2 GB/file, lưu 48 giờ
+async function gemUpload(buf,name,onMsg){
+  const key=gemKey(),base=GEM.replace('/v1beta/','/upload/v1beta/files');
+  const r1=await fetch(base,{method:'POST',headers:{'x-goog-api-key':key,'X-Goog-Upload-Protocol':'resumable','X-Goog-Upload-Command':'start','X-Goog-Upload-Header-Content-Length':String(buf.byteLength),'X-Goog-Upload-Header-Content-Type':'application/pdf','Content-Type':'application/json'},body:JSON.stringify({file:{display_name:name.slice(0,100)}})});
+  const url=r1.headers.get('x-goog-upload-url');if(!r1.ok||!url)throw new Error('không mở được phiên tải lên ('+r1.status+')');
+  const r2=await fetch(url,{method:'POST',headers:{'X-Goog-Upload-Offset':'0','X-Goog-Upload-Command':'upload, finalize'},body:buf});const j=await r2.json().catch(()=>({}));
+  if(!r2.ok||!j.file)throw new Error((j.error&&j.error.message)||('lỗi '+r2.status));let f=j.file;
+  for(let i=0;i<60&&f.state==='PROCESSING';i++){onMsg&&onMsg(`AI đang xử lý ${name}…`);await new Promise(s=>setTimeout(s,3000));const r=await fetch(GEM+f.name,{headers:{'x-goog-api-key':key}});f=await r.json()}
+  if(f.state&&f.state!=='ACTIVE')throw new Error('file chưa sẵn sàng ('+f.state+')');return f.uri;
 }
 // tổng hợp dữ kiện dự án mới từ tài liệu (một lần, lưu lại trong dự án)
 async function tmDukien(files,onMsg){
   const parts=[{text:`Bạn là kỹ sư tư vấn thiết kế lưới điện. Đọc toàn bộ tài liệu của DỰ ÁN MỚI đính kèm và lập "hồ sơ dữ kiện" đầy đủ nhất có thể để dùng viết thuyết minh: tên công trình, địa điểm, chủ đầu tư, các văn bản pháp lý (số, ngày, cơ quan, trích yếu), mục tiêu, quy mô đường dây (các đoạn, điểm đầu/cuối, số mạch, chiều dài, dây dẫn, dây chống sét, cách điện, cột, móng, tiếp địa), quy mô trạm (sơ đồ, số ngăn, MBA, công nghệ, trung áp), hiện trạng lưới và phụ tải (giữ nguyên các bảng số liệu), quy hoạch, sự cần thiết, cân bằng công suất, kết quả tính toán, điều kiện tự nhiên (địa hình, địa chất, khí hậu, vùng gió…), giải phóng mặt bằng, tổng mức đầu tư, tiến độ, tổ chức thực hiện… CHỈ ghi những gì có trong tài liệu, ghi rõ nguồn (file, trang). Trả JSON {"ten_cong_trinh":"<tên đầy đủ của dự án mới>","ten_ngan":"<tên ngắn gọn để đặt tên file, VD: Minh Duc>","loai":"dz_tba nếu có cả đường dây và trạm | dz nếu chỉ đường dây | tba nếu chỉ trạm","du_kien":"<văn bản markdown, có thể dài>"}.`}];
   let total=0;
-  for(const f of files){if(f.type==='application/pdf'&&f.buf&&total+f.buf.byteLength<15e6){parts.push({text:`--- Tài liệu: ${f.name} ---`});parts.push({inline_data:{mime_type:'application/pdf',data:b64(f.buf)}});total+=f.buf.byteLength}
+  for(const f of files){
+    if(f.type==='application/pdf'&&f.buf&&total+f.buf.byteLength<15e6){parts.push({text:`--- Tài liệu: ${f.name} ---`});parts.push({inline_data:{mime_type:'application/pdf',data:b64(f.buf)}});total+=f.buf.byteLength}
+    else if(f.type==='application/pdf'&&f.buf){try{onMsg&&onMsg(`Đang gửi ${f.name} (${Math.round(f.buf.byteLength/1e6)} MB) cho AI…`);const uri=await gemUpload(f.buf,f.name,onMsg);parts.push({text:`--- Tài liệu: ${f.name} ---`});parts.push({file_data:{mime_type:'application/pdf',file_uri:uri}})}
+      catch(e){onMsg&&onMsg('Không gửi được file lớn, dùng phần chữ đã đọc: '+e.message);if(f.text)parts.push({text:`--- Tài liệu: ${f.name} ---\n${f.text.slice(0,300000)}`})}}
     else if(f.text)parts.push({text:`--- Tài liệu: ${f.name} ---\n${f.text.slice(0,300000)}`})}
   onMsg&&onMsg('AI đang đọc tài liệu dự án mới…');
   const r=await gemCall(parts,onMsg)||{}; return {du_kien:String(r.du_kien||''),ten:String(r.ten_cong_trinh||''),ten_ngan:String(r.ten_ngan||''),loai:['dz_tba','dz','tba'].includes(r.loai)?r.loai:''};
@@ -1487,7 +1508,8 @@ async function tmConvertSample(tplBuf,ctx,onMsg){
   const hdrU=units.filter(u=>u.hdr); units.splice(units.length-hdrU.length,hdrU.length); units.unshift(...hdrU);
   // chia nhóm theo chương, mỗi nhóm ≤ 18k ký tự
   const chunks=[];let curC=[],len=0;
-  units.forEach(u=>{if((u.h===1&&curC.length&&!curC.every(x=>x.hdr))||len+u.t.length>18000){chunks.push(curC);curC=[];len=0}curC.push(u);len+=u.t.length+12});if(curC.length)chunks.push(curC);
+  const CHMAX=/pro/i.test(gemModel()||'')?8000:14000;
+  units.forEach(u=>{if((u.h===1&&curC.length&&!curC.every(x=>x.hdr))||len+u.t.length>CHMAX){chunks.push(curC);curC=[];len=0}curC.push(u);len+=u.t.length+12});if(curC.length)chunks.push(curC);
   const facts=JSON.stringify(Object.fromEntries(Object.entries(data).filter(([k,v])=>!tmEmpty(v)&&TM_BY[k])),null,1);
   const loaiTxt=tm.loai&&TM_LOAI[tm.loai]?TM_LOAI[tm.loai]:'xác định theo tài liệu dự án mới (có thể có cả đường dây và trạm, chỉ đường dây hoặc chỉ trạm)';
   const res={};
@@ -1502,10 +1524,12 @@ Với từng đoạn (theo id), trả về JSON {"<id>":{"a":"k"|"r"|"d","t":"<n
 Tuyệt đối không bịa số hiệu văn bản, ngày tháng, số liệu.
 ${ctx.ten?`TÊN DỰ ÁN MỚI: ${ctx.ten}\n`:''}${facts.length>4?`DỮ KIỆN DỰ ÁN MỚI (đã khai báo):\n${facts}`:''}
 HỒ SƠ DỮ KIỆN TỪ TÀI LIỆU DỰ ÁN MỚI:
-${(tm.dukien||'(không có tài liệu – chỉ dùng số liệu đã khai báo)').slice(0,120000)}
+${(tm.dukien||'(không có tài liệu – chỉ dùng số liệu đã khai báo)').slice(0,/pro/i.test(gemModel()||'')?60000:120000)}
 CÁC ĐOẠN CỦA PHẦN THUYẾT MINH MẪU (id | loại | nội dung):
 ${ch.map(u=>`${u.id} | ${u.hdr?'tiêu đề trang':u.h?'tiêu đề':u.tbl?'ô bảng':'đoạn'} | ${u.t}`).join('\n')}`;
-    const r=await gemCall([{text:prompt}],onMsg); Object.assign(res,r||{});done++;
+    let r;try{r=await gemCall([{text:prompt}],onMsg)}catch(e){if(!e.tooLong||ch.length<4)throw e;
+      const h=Math.ceil(ch.length/2);chunks.push(ch.slice(0,h),ch.slice(h));onMsg&&onMsg(`Phần ${ci+1} dài quá, chia đôi để AI xử lý…`);continue}
+    Object.assign(res,r||{});done++;
     if(next<chunks.length) await sleep(conc>1?1500:4000)}};
   await Promise.all(Array.from({length:Math.min(conc,chunks.length)},(_,w)=>worker(w)));
   // áp dụng vào file
