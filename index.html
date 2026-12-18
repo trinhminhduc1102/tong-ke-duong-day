@@ -1265,7 +1265,7 @@ async function tmBuildDocx(tplBuf,data,opts={}){
   // tiêu đề trang / chân trang: thay {{trường}}
   for(const fn of Object.keys(zip.files).filter(n=>/^word\/(header|footer)\d*\.xml$/.test(n))){let x=await zip.file(fn).async('string');
     if(!x.includes('{{'))continue; x=x.replace(/\{\{\s*([\w]+)\s*\}\}/g,(m,k)=>{const v=data[k];return String(tmEmpty(v)?'['+label(k)+']':fmtV(v)).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;')});zip.file(fn,x)}
-  const blob=await zip.generateAsync({type:'blob',mimeType:'application/vnd.openxmlformats-officedocument.wordprocessingml.document'});
+  const blob=await zip.generateAsync({compression:'DEFLATE',compressionOptions:{level:6},type:'blob',mimeType:'application/vnd.openxmlformats-officedocument.wordprocessingml.document'});
   return {blob,missing:missing.length+extra.length};
 }
 
@@ -1512,7 +1512,7 @@ ${ch.map(u=>`${u.id} | ${u.hdr?'tiêu đề trang':u.h?'tiêu đề':u.tbl?'ô b
     body.insertBefore(tbl,sect||null);
   }
   zip.file('word/document.xml',new XMLSerializer().serializeToString(dom));
-  const blob=await zip.generateAsync({type:'blob',mimeType:'application/vnd.openxmlformats-officedocument.wordprocessingml.document'});
+  const blob=await zip.generateAsync({compression:'DEFLATE',compressionOptions:{level:6},type:'blob',mimeType:'application/vnd.openxmlformats-officedocument.wordprocessingml.document'});
   return {blob,missing:missing.length,nr,nd};
 }
 
@@ -1547,9 +1547,10 @@ async function twRender(){
   $('#work').innerHTML=`<div class="ph"><div><h2>Tạo hồ sơ thuyết minh mới</h2><div class="meta">Đưa hồ sơ mẫu của một dự án đã làm + tài liệu dự án mới → phần mềm viết các tập tương ứng cho dự án mới</div></div></div>
   <div class="pane"><div class="tmwrap">
    <div class="tmstep"><h4>1. Hồ sơ mẫu <small>(thư mục các tập thuyết minh Word của một dự án đã làm cùng loại)</small></h4>
-     ${M.length?`<div class="tmfiles">${M.map((f,i)=>`<label class="tmfile" style="display:flex;gap:8px;align-items:center;margin:0"><input type="checkbox" data-mon="${i}" ${f.on!==false?'checked':''} style="width:auto;flex:none"><b>${esc(f.path)}</b> <small>${kb(f.buf.byteLength)}</small></label>`).join('')}</div>
+     ${M.length?`<div class="tmfiles">${M.map((f,i)=>`<label class="tmfile" style="display:flex;gap:8px;align-items:center;margin:0"><input type="checkbox" data-mon="${i}" ${f.on!==false?'checked':''} style="width:auto;flex:none"><b>${esc(f.path)}</b> <small>${kb(f.buf.byteLength)}${f.len?` · ${Math.round(f.len/1000)}k ký tự`:''}${f.from?` · từ hồ sơ ${esc(f.from)}`:''}</small>${f.len>800000?' <span style="color:var(--warn)">– quá dài (thường là phụ lục số liệu/khảo sát), nên bỏ tích</span>':''}</label>`).join('')}</div>
        <div class="hint">Tích chọn các tập cần viết cho dự án mới (${sel.length}/${M.length}).</div>`:'<div class="hint">Chưa chọn hồ sơ mẫu.</div>'}
-     <div class="tmrow"><label class="btnlike">📁 Chọn thư mục mẫu…<input type="file" id="twMauDir" webkitdirectory multiple hidden></label><label class="btnlike">+ Thêm quyển mẫu…<input type="file" id="twMauF" multiple accept=".docx" hidden></label>${M.length?'<button id="twMauClr">Bỏ hết mẫu</button>':''}</div>
+     <div class="tmrow"><label class="btnlike">📁 Chọn thư mục mẫu trên máy…<input type="file" id="twMauDir" webkitdirectory multiple hidden></label><label class="btnlike">+ Thêm quyển mẫu…<input type="file" id="twMauF" multiple accept=".docx" hidden></label>${M.length?'<button id="twMauClr">Bỏ hết mẫu</button>':''}</div>
+     ${twHs.size?`<div class="tmrow"><label>hoặc dùng hồ sơ đã làm trên phần mềm</label><select id="twMauHs" style="width:auto;max-width:520px"><option value="">— chọn hồ sơ đã có —</option>${[...twHs.values()].filter(h=>(h.taps||[]).length).sort((a,b)=>(b.updatedAt||0)-(a.updatedAt||0)).map(h=>`<option value="${esc(h.id)}">${esc(h.name)} (${h.taps.length} tập)</option>`).join('')}</select></div>`:''}
      <div id="twMauNote"></div></div>
    <div class="tmstep"><h4>2. Tài liệu dự án mới <small>(phương án đầu tư, văn bản thoả thuận, quyết định… – PDF hoặc Word)</small></h4>
      ${D.length?`<div class="tmfiles">${D.map((f,i)=>`<div class="tmfile"><b>${esc(f.name)}</b> <small>${f.n||'?'} trang · ${kb(f.buf.byteLength)}${f.text&&f.n&&f.text.length/f.n<80?' · <span style="color:var(--warn)">bản scan – AI vẫn đọc được</span>':''}</small> <button class="xdel" data-dx="${i}" title="Bỏ file">×</button></div>`).join('')}</div>`:'<div class="hint">Chưa có tài liệu.</div>'}
@@ -1565,12 +1566,16 @@ async function twRender(){
   const W=$('#work');
   const readMau=async(fl,add)=>{const docx=fl.filter(f=>/\.docx$/i.test(f.name)&&!f.name.startsWith('~$')), other=fl.filter(f=>!/\.docx$/i.test(f.name));
     if(!docx.length){toast('Không có file .docx nào trong lựa chọn');return}
-    if(!add)TW.mau=[];for(const f of docx){const pth=f.webkitRelativePath?f.webkitRelativePath.split('/').slice(1).join('/'):f.name;const ix=TW.mau.findIndex(x=>x.path===pth);if(ix>=0)TW.mau.splice(ix,1);TW.mau.push({path:f.webkitRelativePath?f.webkitRelativePath.split('/').slice(1).join('/'):f.name,name:f.name,buf:await f.arrayBuffer(),on:true})}
+    if(!add)TW.mau=[];for(const f of docx){const pth=f.webkitRelativePath?f.webkitRelativePath.split('/').slice(1).join('/'):f.name;const ix=TW.mau.findIndex(x=>x.path===pth);if(ix>=0)TW.mau.splice(ix,1);TW.mau.push({path:f.webkitRelativePath?f.webkitRelativePath.split('/').slice(1).join('/'):f.name,name:f.name,buf:await f.arrayBuffer(),on:true});const it=TW.mau[TW.mau.length-1];try{it.len=(await docxText(it.buf)).length;if(it.len>800000)it.on=false}catch(e){}}
     TW.mau.sort((a,b)=>a.path.localeCompare(b.path,'vi',{numeric:true}));await twSaveMau();TW.out=[];await twRender();
     const doc=other.filter(f=>/\.doc$/i.test(f.name));
     if(doc.length)$('#twMauNote').innerHTML=`<div class="warnbox">Bỏ qua ${doc.length} file Word đời cũ (.doc): ${doc.map(f=>esc(f.name)).join(', ')}. Muốn dùng thì mở bằng Word → <b>Lưu thành… → Word Document (.docx)</b> rồi chọn lại.</div>`};
   W.querySelector('#twMauDir').onchange=e=>readMau([...e.target.files]);
   W.querySelector('#twMauF').onchange=e=>readMau([...e.target.files],true);
+  const mh=W.querySelector('#twMauHs');if(mh)mh.onchange=async e=>{const id=e.target.value;if(!id)return;const h=twHs.get(id);if(!h)return;
+    e.target.disabled=true;toast('Đang lấy các tập của hồ sơ “'+h.name+'”…');TW.mau=[];
+    for(const tap of h.taps||[]){try{const buf=await (await twExportTap(id,tap,true,true)).arrayBuffer();TW.mau.push({path:tap.path||tap.name,name:tap.name,buf,on:true,from:h.name,len:(await docxText(buf)).length})}catch(err){toast('Lỗi tập '+tap.name+': '+err.message)}}
+    await twSaveMau();TW.out=[];twRender()};
   const mc=W.querySelector('#twMauClr');if(mc)mc.onclick=()=>{TW.mau=[];twSaveMau();twRender()};
   W.addEventListener('change',e=>{const c=e.target.closest('[data-mon]');if(c){TW.mau[+c.dataset.mon].on=c.checked;twSaveMau();twRender()}});
   W.addEventListener('click',e=>{const x=e.target.closest('[data-dx]');if(x){TW.docs.splice(+x.dataset.dx,1);twSaveDocs();idbSet('tw:dk',null);twRender()}});
@@ -1657,7 +1662,7 @@ function twWatchList(){
   twHsUnsub=fdb.collection('files').where('dir','==',TWP()).onSnapshot(s=>{
     s.docChanges().forEach(ch=>{const d=ch.doc.data();const id=(d.path||'').split('/').pop().replace(/\.json$/,'');if(!id)return;
       if(ch.type==='removed')twHs.delete(id);else twHs.set(id,{...d,id})});
-    twRenderList(); if(TWV.id&&appMode==='tm'){if(!twHs.has(TWV.id)){if(!TWV.busy){toast('Hồ sơ đã bị xoá');twHome()}}else twHead()}
+    twRenderList(); if(!TWV.id&&appMode==='tm'&&$('#twMauDir')&&!$('#twMauHs')&&!TW.busy&&[...twHs.values()].some(h=>(h.taps||[]).length))twRender(); if(TWV.id&&appMode==='tm'){if(!twHs.has(TWV.id)){if(!TWV.busy){toast('Hồ sơ đã bị xoá');twHome()}}else twHead()}
   },()=>{twHsUnsub=null});
 }
 function twRenderList(){
@@ -1743,22 +1748,22 @@ async function twCreateHs(name,ten,loai,dukien){
   return id;
 }
 // ---- xuất Word từ nội dung đang sửa
-async function twExportTap(id,tap,silent){
+async function twExportTap(id,tap,silent,noList){
   const d=(TWV.id===id&&TWV.tid===tap.tid&&TWV.d)?{...TWV.d,t:{...TWV.d.t,...TWV.pend}}:(await twRef(`${TWP()}/${id}/${tap.tid}`).get()).data();
   const P=await twParse(await twLoadBuf(id,tap)); const missing=[];let lastHead='';
   P.units.forEach((u,i)=>{let txt=d.t['u'+i];if(txt==null)txt=u.t;
     if(txt!==u.t&&!u.pic){[u.p,...(u.same||[])].forEach(p=>twSetText(P.dom,P.NS,p,txt))}
     if(u.h&&!u.hdr)lastHead=txt.trim();
     if(!u.hdr)(txt.match(MARK_RE)||[]).forEach(m=>missing.push({what:m.replace(/^\[(cần bổ sung:?\s*)?|\]$/gi,'')||'Số liệu',sec:lastHead}))});
-  if(missing.length)twAppendList(P.dom,P.NS,P.body,P.units,missing);
+  if(missing.length&&!noList)twAppendList(P.dom,P.NS,P.body,P.units,missing);
   P.zip.file('word/document.xml',new XMLSerializer().serializeToString(P.dom));
   for(const x of P.hf)P.zip.file(x.fn,new XMLSerializer().serializeToString(x.hx));
-  const blob=await P.zip.generateAsync({type:'blob',mimeType:'application/vnd.openxmlformats-officedocument.wordprocessingml.document'});
+  const blob=await P.zip.generateAsync({compression:'DEFLATE',compressionOptions:{level:6},type:'blob',mimeType:'application/vnd.openxmlformats-officedocument.wordprocessingml.document'});
   if(!silent)twSave(blob,tap.name); return blob;
 }
 async function twExportAll(id){const h=twHs.get(id);if(!h)return;toast('Đang tạo file…');await loadScript(JSZIP_URL);const zip=new JSZip();const dir=(h.name||'Ho so').replace(/[\\/:*?"<>|]/g,'-').slice(0,80);
   for(const tap of h.taps||[]){try{zip.file(dir+'/'+(tap.path||tap.name),await twExportTap(id,tap,true))}catch(e){toast('Lỗi tập '+tap.name+': '+e.message)}}
-  twSave(await zip.generateAsync({type:'blob'}),dir+'.zip')}
+  twSave(await zip.generateAsync({compression:'DEFLATE',compressionOptions:{level:6},type:'blob'}),dir+'.zip')}
 
 // ---- màn hình hồ sơ
 async function twOpen(id,tid){
