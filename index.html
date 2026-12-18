@@ -1155,7 +1155,7 @@ function gemTeam(){try{const e=fsCache.get(GEM_CFG());return e?JSON.parse(e.cont
 const GEM_KEY_RE=/^(?:AIza[\w-]{20,}|AQ\.[\w.-]{20,}|[\w.-]{35,})$/;
 const gemOwn=()=>{try{const k=(localStorage.getItem('tk_gem_key')||'').trim();if(k&&!GEM_KEY_RE.test(k)){localStorage.removeItem('tk_gem_key');localStorage.removeItem('tk_gem_model');return ''}return k}catch(e){return ''}};
 const gemKey=()=>gemOwn()||gemTeam().key||'';
-const gemModel=()=>{try{return (gemOwn()?localStorage.getItem('tk_gem_model'):'')||gemTeam().model||localStorage.getItem('tk_gem_model')||''}catch(e){return gemTeam().model||''}};
+const gemModel=()=>{try{const pk=localStorage.getItem('tk_gem_model_pick');if(pk)return pk;return (gemOwn()?localStorage.getItem('tk_gem_model'):'')||gemTeam().model||localStorage.getItem('tk_gem_model')||''}catch(e){return gemTeam().model||''}};
 async function gemTeamSave(key){const list=await gemModels(key);if(!list.length)throw new Error('Khoá không dùng được mô hình nào');const model=gemPickDefault(list);
   const fh=await dirH.getFileHandle('cau-hinh-ai.json',{create:true});await writeJson(fh,{key,model,by:me?.id||'',at:Date.now()});return model}
 async function gemModels(key){
@@ -1163,6 +1163,9 @@ async function gemModels(key){
   if(!r.ok) throw new Error((j.error&&j.error.message)||('Lỗi '+r.status));
   return (j.models||[]).filter(m=>(m.supportedGenerationMethods||[]).includes('generateContent')&&/gemini/i.test(m.name)&&!/image|tts|audio|live|embedding|robotics|computer/i.test(m.name)).map(m=>m.name.replace(/^models\//,''));
 }
+// số phần chạy song song theo mô hình (pro chậm + ít lượt → 1; lite → 3; flash → 2)
+function gemConc(){const m=gemModel()||'';return /pro/i.test(m)?1:/lite/i.test(m)?3:2}
+function gemDesc(m){return /pro/i.test(m)?'chi tiết nhất, chậm hơn, ít lượt miễn phí':/lite/i.test(m)?'nhanh nhất, viết gọn hơn':/flash/i.test(m)?'nhanh & đủ chi tiết – khuyên dùng':''}
 function gemPickDefault(list){const score=n=>(/flash/.test(n)?100:0)-(/lite/.test(n)?30:0)-(/preview|exp/.test(n)?10:0)+(parseFloat((n.match(/(\d+(?:\.\d+)?)/)||[0,0])[1])||0);return list.slice().sort((a,b)=>score(b)-score(a))[0]||''}
 function b64(buf){let s='';const u=new Uint8Array(buf);for(let i=0;i<u.length;i+=0x8000)s+=String.fromCharCode.apply(null,u.subarray(i,i+0x8000));return btoa(s)}
 async function tmRunAI(files,onMsg){
@@ -1488,8 +1491,9 @@ async function tmConvertSample(tplBuf,ctx,onMsg){
   const facts=JSON.stringify(Object.fromEntries(Object.entries(data).filter(([k,v])=>!tmEmpty(v)&&TM_BY[k])),null,1);
   const loaiTxt=tm.loai&&TM_LOAI[tm.loai]?TM_LOAI[tm.loai]:'xác định theo tài liệu dự án mới (có thể có cả đường dây và trạm, chỉ đường dây hoặc chỉ trạm)';
   const res={};
-  for(let ci=0;ci<chunks.length;ci++){const ch=chunks[ci];
-    onMsg&&onMsg(`AI đang viết lại phần ${ci+1}/${chunks.length}: ${(ch.find(u=>u.h)||ch[0]).t.slice(0,60)}…`);
+  const conc=gemConc(),sleep=t=>new Promise(r=>setTimeout(r,t));let next=0,done=0;
+  const worker=async w=>{if(w)await sleep(1500*w);while(next<chunks.length){const ci=next++;const ch=chunks[ci];
+    onMsg&&onMsg(`AI đang viết lại phần ${ci+1}/${chunks.length}${conc>1?` (chạy song song ${conc} phần, xong ${done})`:''}: ${(ch.find(u=>u.h)||ch[0]).t.slice(0,60)}…`);
     const prompt=`Bạn là kỹ sư tư vấn thiết kế lưới điện. Dưới đây là một phần thuyết minh của DỰ ÁN CŨ (đã hoàn chỉnh), dùng làm mẫu. Hãy chuyển thành thuyết minh cho DỰ ÁN MỚI (loại: ${loaiTxt}).
 Với từng đoạn (theo id), trả về JSON {"<id>":{"a":"k"|"r"|"d","t":"<nội dung mới nếu a=r>"}} cho MỌI id:
 - "k" (giữ nguyên): đoạn chung không phụ thuộc dự án (quy chuẩn, tiêu chuẩn, quy định chung, phương pháp, biện pháp thi công/môi trường/an toàn chung, tiêu đề chung).
@@ -1501,9 +1505,9 @@ HỒ SƠ DỮ KIỆN TỪ TÀI LIỆU DỰ ÁN MỚI:
 ${(tm.dukien||'(không có tài liệu – chỉ dùng số liệu đã khai báo)').slice(0,120000)}
 CÁC ĐOẠN CỦA PHẦN THUYẾT MINH MẪU (id | loại | nội dung):
 ${ch.map(u=>`${u.id} | ${u.hdr?'tiêu đề trang':u.h?'tiêu đề':u.tbl?'ô bảng':'đoạn'} | ${u.t}`).join('\n')}`;
-    const r=await gemCall([{text:prompt}],onMsg); Object.assign(res,r||{});
-    if(ci<chunks.length-1) await new Promise(s=>setTimeout(s,4000));
-  }
+    const r=await gemCall([{text:prompt}],onMsg); Object.assign(res,r||{});done++;
+    if(next<chunks.length) await sleep(conc>1?1500:4000)}};
+  await Promise.all(Array.from({length:Math.min(conc,chunks.length)},(_,w)=>worker(w)));
   // áp dụng vào file
   const missing=[];let lastHead='';
   const hlRpr=rpr=>{const h=E('highlight');h.setAttribute('w:val','yellow');const after=[...rpr.childNodes].find(c=>RPR_AFTER_HL.includes(c.localName));after?rpr.insertBefore(h,after):rpr.appendChild(h)};
@@ -1630,7 +1634,7 @@ async function twRender(){
     try{await twOcrDoc(d,true,t=>{b.textContent=t});await twSaveDocs();TW.pairsSig='';toast('Đã đọc chữ toàn bộ '+d.n+' trang');twRender()}catch(err){toast('Lỗi OCR: '+err.message);b.disabled=false}});
   W.querySelector('#twTen').onchange=e=>{twLS('ten',e.target.value.trim());twRender()};
   W.querySelector('#twLoai').onchange=e=>twLS('loai',e.target.value);
-  twAiBind(W);
+  twAiBind(W);twModelBind(W);
   W.querySelector('#twRun').onclick=()=>twRun(false);
   W.querySelector('#twRunAI').onclick=()=>twRun(true);
   W.querySelector('.twai').addEventListener('toggle',e=>{TW.aiOpen=e.target.open});
@@ -1684,8 +1688,8 @@ async function twRun(useAI){
 // ---- khoá AI: dùng chung cả tổ
 function twAiBox(){const T=gemTeam(),own=gemOwn();
   const share=`<p class="hint">Chỗ dự án mới chưa có số liệu sẽ được <b>tô vàng</b> và tổng hợp ở bảng <b>"Danh mục số liệu cần cấp bổ sung"</b> cuối mỗi tập. Lưu ý: gói AI miễn phí của Google có thể dùng nội dung gửi lên để cải thiện dịch vụ – không gửi tài liệu mật.</p>`;
-  if(T.key&&!own)return `<div class="tmrow"><span style="color:#15803d">✓ Đang dùng <b>khoá AI chung của tổ</b>${T.model?` (mô hình ${esc(T.model)}, tự chọn)`:''} – không cần nhập gì.</span>${isAdmin()?'<button id="twKeyEdit">Đổi khoá chung…</button>':''}</div>`+share;
-  if(own)return `<div class="tmrow"><span>Đang dùng <b>khoá AI riêng</b> trên máy này.</span><button id="twKeyOwnDel">Bỏ khoá riêng${T.key?' – dùng khoá chung của tổ':''}</button>${isAdmin()?'<button id="twKeyEdit">Cài khoá chung cho tổ…</button>':''}</div>`+share;
+  if(T.key&&!own)return `<div class="tmrow"><span style="color:#15803d">✓ Đang dùng <b>khoá AI chung của tổ</b> – không cần nhập gì.</span>${isAdmin()?'<button id="twKeyEdit">Đổi khoá chung…</button>':''}</div>`+twModelRow()+share;
+  if(own)return twModelRow()+`<div class="tmrow"><span>Đang dùng <b>khoá AI riêng</b> trên máy này.</span><button id="twKeyOwnDel">Bỏ khoá riêng${T.key?' – dùng khoá chung của tổ':''}</button>${isAdmin()?'<button id="twKeyEdit">Cài khoá chung cho tổ…</button>':''}</div>`+share;
   return (isAdmin()?`<div class="warnbox" style="background:var(--acc2);color:var(--ink)"><b>Cài khoá AI dùng chung cho cả tổ</b> (làm một lần): vào <b>aistudio.google.com</b> → đăng nhập Google → <b>Get API key</b> → <b>Create API key</b> → chép khoá dán vào đây. Mọi thành viên sẽ dùng chung, không phải nhập lại.
      <div class="tmrow" style="margin-top:8px"><input id="twKeyNew" type="password" autocomplete="new-password" name="gemini-team-key" placeholder="Dán khoá API (dạng AIza… hoặc AQ.…)" style="width:320px"><button class="pri" id="twKeySave">Lưu khoá chung</button></div></div>`
     :`<div class="warnbox">Tổ chưa có khoá AI dùng chung – nhờ <b>quản lý tổ</b> mở mục Thuyết minh để cài (một lần). Hoặc dán khoá riêng của bạn:
@@ -1698,6 +1702,21 @@ function twAiBind(W){
   const os=W.querySelector('#twKeyOwnSave');if(os)os.onclick=async()=>{const k=W.querySelector('#twKeyOwn').value.trim();if(!GEM_KEY_RE.test(k)){toast('Khoá không đúng dạng (VD AIza… hoặc AQ.…)');return}os.disabled=true;
     try{const m=gemPickDefault(await gemModels(k));localStorage.setItem('tk_gem_key',k);localStorage.setItem('tk_gem_model',m);toast('Đã lưu khoá riêng trên máy này');twRender()}catch(e){toast('Khoá không hợp lệ: '+e.message);os.disabled=false}};
   const od=W.querySelector('#twKeyOwnDel');if(od)od.onclick=()=>{try{localStorage.removeItem('tk_gem_key');localStorage.removeItem('tk_gem_model')}catch(e){}twRender()};
+}
+
+// ---- chọn mô hình AI
+function twModelRow(){let list=[];try{list=JSON.parse(localStorage.getItem('tk_gem_models')||'[]')}catch(e){}const cur=gemModel();if(cur&&!list.includes(cur))list.unshift(cur);
+  const T=gemTeam(),pk=(()=>{try{return localStorage.getItem('tk_gem_model_pick')||''}catch(e){return ''}})();
+  const rank=m=>(/pro/i.test(m)?0:/lite/i.test(m)?2:1)*1000-(parseFloat((m.match(/(\d+(?:\.\d+)?)/)||[0,0])[1])||0)*10+(/preview|exp/.test(m)?5:0);
+  list=list.sort((a,b)=>rank(a)-rank(b));
+  return `<div class="tmrow"><label>Mô hình AI</label><select id="twModel" style="width:auto;max-width:520px">${list.map(m=>`<option value="${esc(m)}" ${m===cur?'selected':''}>${esc(m)}${gemDesc(m)?' – '+gemDesc(m):''}${m===T.model?' (mặc định của tổ)':''}</option>`).join('')}</select>
+    <button id="twModelLoad" title="Tải danh sách mô hình khoá này dùng được">↻ Danh sách</button>${isAdmin()&&cur&&cur!==T.model&&T.key?'<button id="twModelTeam">Đặt làm mặc định cho tổ</button>':''}
+    <span class="hint">${pk?'Đang chọn riêng trên máy này. ':''}Chạy song song ${gemConc()} phần/lần.</span></div>`}
+function twModelBind(W){
+  const sel=W.querySelector('#twModel');if(sel)sel.onchange=()=>{if(TW.busy){toast('Đang chạy – đổi mô hình sau khi xong');return}try{localStorage.setItem('tk_gem_model_pick',sel.value)}catch(e){}toast('Đã chọn mô hình '+sel.value);twRender()};
+  const ld=W.querySelector('#twModelLoad');if(ld)ld.onclick=async()=>{ld.disabled=true;try{const list=await gemModels(gemKey());localStorage.setItem('tk_gem_models',JSON.stringify(list));toast(`Khoá này dùng được ${list.length} mô hình`);twRender()}catch(e){toast('Lỗi: '+e.message);ld.disabled=false}};
+  const tm=W.querySelector('#twModelTeam');if(tm)tm.onclick=async()=>{const T=gemTeam();const fh=await dirH.getFileHandle('cau-hinh-ai.json',{create:true});await writeJson(fh,{...T,model:gemModel(),by:me?.id||'',at:Date.now()});try{localStorage.removeItem('tk_gem_model_pick')}catch(e){}toast('Đã đặt mô hình mặc định cho cả tổ');setTimeout(twRender,400)};
+  if(sel){let l=[];try{l=JSON.parse(localStorage.getItem('tk_gem_models')||'[]')}catch(e){}if(l.length<2&&gemKey()&&!TW.mlTried){TW.mlTried=1;gemModels(gemKey()).then(list=>{localStorage.setItem('tk_gem_models',JSON.stringify(list));if($('#twModel')&&!TW.busy)twRender()}).catch(()=>{})}}
 }
 
 /* ================= HỒ SƠ THUYẾT MINH ONLINE – lưu trên máy chủ, chủ hồ sơ thêm thành viên cùng sửa ================= */
