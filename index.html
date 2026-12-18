@@ -103,6 +103,7 @@ details.twai{margin-top:12px;border:1px solid var(--line);border-radius:8px;padd
 table.twt2{border-collapse:collapse;width:100%;margin:6px 0}table.twt2 td{border:1px solid #000;padding:1px 5px;vertical-align:top}
 span.twfl{outline:3px solid #f97316}
 .twsel{height:28px;padding:0 4px;border:1px solid #c8c6c4;border-radius:4px;background:#fff;font-size:13px;width:auto}
+.twstepno{font-size:20px;font-weight:700;color:var(--acc);width:24px;text-align:center}
 .lnk{border:0;background:none;color:var(--acc);cursor:pointer;padding:2px 0;font-size:12px}.lnk:hover{text-decoration:underline}
 tr.lxadd td{padding:2px 8px!important;border-bottom:1px solid var(--line)}
 .xdel{border:0;background:none;color:var(--mute);cursor:pointer;padding:0 4px;font-size:14px;line-height:1}.xdel:hover{color:#c0392b}.xdel:disabled{display:none}
@@ -1154,10 +1155,14 @@ function gemTeam(){try{const e=fsCache.get(GEM_CFG());return e?JSON.parse(e.cont
 // khoá Gemini thật: AIza… hoặc dạng mới AQ.… (chuỗi dài, không dấu cách) – bỏ giá trị rác (VD trình duyệt tự điền mật khẩu vào ô khoá ở bản cũ)
 const GEM_KEY_RE=/^(?:AIza[\w-]{20,}|AQ\.[\w.-]{20,}|[\w.-]{35,})$/;
 const gemOwn=()=>{try{const k=(localStorage.getItem('tk_gem_key')||'').trim();if(k&&!GEM_KEY_RE.test(k)){localStorage.removeItem('tk_gem_key');localStorage.removeItem('tk_gem_model');return ''}return k}catch(e){return ''}};
-const gemKey=()=>gemOwn()||gemTeam().key||'';
-const gemModel=()=>{try{const pk=localStorage.getItem('tk_gem_model_pick');if(pk)return pk;return (gemOwn()?localStorage.getItem('tk_gem_model'):'')||gemTeam().model||localStorage.getItem('tk_gem_model')||''}catch(e){return gemTeam().model||''}};
-async function gemTeamSave(key){const list=await gemModels(key);if(!list.length)throw new Error('Khoá không dùng được mô hình nào');const model=gemPickDefault(list);
-  const fh=await dirH.getFileHandle('cau-hinh-ai.json',{create:true});await writeJson(fh,{key,model,by:me?.id||'',at:Date.now()});return model}
+const gemAdm=()=>{try{return typeof isAdmin==='function'&&isAdmin()}catch(e){return false}};
+// thành viên: có khoá chung thì luôn dùng khoá + mô hình + chế độ do quản lý cài; quản lý được dùng khoá riêng để thử
+const gemKey=()=>{const T=gemTeam();return (T.key&&!gemAdm())?T.key:(gemOwn()||T.key||'')};
+const gemModel=()=>{try{const T=gemTeam();if(T.key&&!gemAdm())return T.model||localStorage.getItem('tk_gem_model')||'';return (gemOwn()?localStorage.getItem('tk_gem_model'):'')||T.model||localStorage.getItem('tk_gem_model')||''}catch(e){return gemTeam().model||''}};
+async function gemTeamSet(patch){const T=gemTeam();const fh=await dirH.getFileHandle('cau-hinh-ai.json',{create:true});await writeJson(fh,{...T,...patch,by:me?.id||'',at:Date.now()})}
+async function gemTeamSave(key){const list=await gemModels(key);if(!list.length)throw new Error('Khoá không dùng được mô hình nào');const T=gemTeam();const model=T.model&&list.includes(T.model)?T.model:gemPickDefault(list);
+  try{localStorage.setItem('tk_gem_models',JSON.stringify(list))}catch(e){}
+  await gemTeamSet({key,model});return model}
 async function gemModels(key){
   const r=await fetch(GEM+'models?pageSize=200',{headers:{'x-goog-api-key':key}}); const j=await r.json();
   if(!r.ok) throw new Error((j.error&&j.error.message)||('Lỗi '+r.status));
@@ -1449,11 +1454,11 @@ async function gemCall(parts,onMsg,tries=6){
     let r,j;
     try{const ac=new AbortController();const tm=setTimeout(()=>ac.abort(),300000);
       r=await fetch(GEM+'models/'+encodeURIComponent(model)+':generateContent',{method:'POST',signal:ac.signal,headers:{'Content-Type':'application/json','x-goog-api-key':key},
-        body:JSON.stringify({contents:[{role:'user',parts}],generationConfig:{temperature:0.2,maxOutputTokens:65536,responseMimeType:'application/json',...(window.__noThinkCfg?{}:{thinkingConfig:/2\.5/.test(model)?{thinkingBudget:/pro/i.test(model)?128:0}:{thinkingLevel:'low'}})}})});
+        body:JSON.stringify({contents:[{role:'user',parts}],generationConfig:{temperature:0.2,maxOutputTokens:65536,responseMimeType:'application/json',...(window.__noThinkCfg===2?{}:{thinkingConfig:/2\.5/.test(model)?{thinkingBudget:/pro/i.test(model)?128:0}:{thinkingLevel:window.__noThinkCfg===1?'low':'minimal'}})}})});
       clearTimeout(tm);j=await r.json().catch(()=>({}))}
     catch(e){lastTO=true;onMsg&&onMsg('Mạng hoặc AI phản hồi quá lâu, thử lại…');await new Promise(s=>setTimeout(s,5000));continue}
     const em=(j.error&&j.error.message)||'';
-    if(r.status===400&&/thinking/i.test(em)&&!window.__noThinkCfg){window.__noThinkCfg=1;t--;continue}
+    if(r.status===400&&/thinking/i.test(em)&&(window.__noThinkCfg||0)<2){window.__noThinkCfg=(window.__noThinkCfg||0)+1;t--;continue}
     if(r.ok&&j.usageMetadata)gemUsageAdd(model,j.usageMetadata);
     if(r.status===504||r.status===500||/deadline|timed? ?out|timeout/i.test(em)){lastTO=true;if(t>=1)break;onMsg&&onMsg('AI xử lý quá thời gian, thử lại…');await new Promise(s=>setTimeout(s,5000));continue}
     if(r.status===429||r.status===503){lastTO=false;if(r.status===429)window.__gem429=Date.now();
@@ -1474,7 +1479,7 @@ function gemPrice(m){const d=Date.now()<Date.UTC(2027,0,1);if(/lite/i.test(m))re
 function gemUsageAdd(m,u){const i=(u.promptTokenCount||0),o=(u.candidatesTokenCount||0)+(u.thoughtsTokenCount||0);const [pi,po]=gemPrice(m);const U=window.__gemUse;U.in+=i;U.out+=o;U.usd+=i/1e6*pi+o/1e6*po}
 function gemUseReset(){window.__gemUse={in:0,out:0,usd:0}}
 function gemUseText(){const U=window.__gemUse;const vnd=Math.round(U.usd*26300/100)*100;return `${Math.round(U.in/1000)}k token vào, ${Math.round(U.out/1000)}k token ra ≈ ${vnd.toLocaleString('vi-VN')} đ (giá ước tính${gemTeam().key||gemOwn()?'':''}; gói miễn phí thì không mất tiền)`}
-const twEco=()=>{try{return localStorage.getItem('tk_gem_eco')!=='0'}catch(e){return true}};
+const twEco=()=>gemTeam().eco!==false;
 // gửi file lớn qua kho file của Gemini (Files API) – tối đa 2 GB/file, lưu 48 giờ
 async function gemUpload(buf,name,onMsg){
   const key=gemKey(),base=GEM.replace('/v1beta/','/upload/v1beta/files');
@@ -1520,10 +1525,10 @@ async function tmConvertSample(tplBuf,ctx,onMsg){
   const hdrU=units.filter(u=>u.hdr); units.splice(units.length-hdrU.length,hdrU.length); units.unshift(...hdrU);
   // chia nhóm theo chương, mỗi nhóm ≤ 18k ký tự
   const chunks=[];let curC=[],len=0;
-  const CHMAX=/pro/i.test(gemModel()||'')?8000:14000;
-  const ECO_RE=/\d|tỉnh|thành phố|huyện|thị xã|xã |phường|TBA|trạm|đường dây|dự án|công trình|quyết định|văn bản|công văn|điện lực|UBND|ban quản lý|ban QLDA|chủ đầu tư|tổng công ty|sở |MBA|ngăn lộ|lộ |xuất tuyến|đấu nối|phụ tải|quy hoạch|hiện trạng|địa hình|địa chất|vượt|giao chéo|\[[^\]]*(?:cần bổ sung|thiếu)/i;
+  const CHMAX=/pro/i.test(gemModel()||'')?8000:twEco()?24000:14000;
+  const ECO_RE=/\d|\[[^\]]*(?:cần bổ sung|thiếu)|tỉnh |thành phố |huyện |thị xã |xã |phường |UBND|quyết định|công văn|văn bản số|ban QLDA|ban quản lý dự án|tuyến đi qua|hướng tuyến|địa hình|địa chất|giao chéo|vượt (?:sông|đường|quốc lộ|tỉnh lộ)/i;
   const sendU=twEco()?units.filter(u=>u.hdr||u.h||(!u.pic&&ECO_RE.test(u.t))):units;const skipped=units.length-sendU.length;
-  sendU.forEach(u=>{if((u.h===1&&curC.length&&!curC.every(x=>x.hdr))||len+u.t.length>CHMAX){chunks.push(curC);curC=[];len=0}curC.push(u);len+=u.t.length+12});if(curC.length)chunks.push(curC);
+  sendU.forEach(u=>{if((!twEco()&&u.h===1&&curC.length&&!curC.every(x=>x.hdr))||len+u.t.length>CHMAX){chunks.push(curC);curC=[];len=0}curC.push(u);len+=u.t.length+12});if(curC.length)chunks.push(curC);
   const facts=JSON.stringify(Object.fromEntries(Object.entries(data).filter(([k,v])=>!tmEmpty(v)&&TM_BY[k])),null,1);
   const loaiTxt=tm.loai&&TM_LOAI[tm.loai]?TM_LOAI[tm.loai]:'xác định theo tài liệu dự án mới (có thể có cả đường dây và trạm, chỉ đường dây hoặc chỉ trạm)';
   const res={};
@@ -1531,8 +1536,8 @@ async function tmConvertSample(tplBuf,ctx,onMsg){
   const worker=async w=>{if(w)await sleep(1500*w);while(next<chunks.length&&!(w>0&&Date.now()-(window.__gem429||0)<600000)){const ci=next++;const ch=chunks[ci];
     onMsg&&onMsg(`AI đang viết lại phần ${ci+1}/${chunks.length}${conc>1?` (chạy song song ${conc} phần, xong ${done})`:''}: ${(ch.find(u=>u.h)||ch[0]).t.slice(0,60)}…`);
     const prompt=`Bạn là kỹ sư tư vấn thiết kế lưới điện. Dưới đây là một phần thuyết minh của DỰ ÁN CŨ (đã hoàn chỉnh), dùng làm mẫu. Hãy chuyển thành thuyết minh cho DỰ ÁN MỚI (loại: ${loaiTxt}).
-Với từng đoạn (theo id), trả về JSON {"<id>":{"a":"k"|"r"|"d","t":"<nội dung mới nếu a=r>"}} cho MỌI id:
-- "k" (giữ nguyên): đoạn chung không phụ thuộc dự án (quy chuẩn, tiêu chuẩn, quy định chung, phương pháp, biện pháp thi công/môi trường/an toàn chung, tiêu đề chung).
+Trả về JSON {"<id>":{"a":"r"|"d","t":"<nội dung mới nếu a=r>"}} CHỈ cho các đoạn cần viết lại hoặc xoá; đoạn giữ nguyên thì KHÔNG ghi vào JSON (bỏ qua id đó) để câu trả lời ngắn nhất. Phân loại:
+- Giữ nguyên (KHÔNG ghi vào JSON): đoạn chung không phụ thuộc dự án (quy chuẩn, tiêu chuẩn, quy định chung, phương pháp, biện pháp thi công/môi trường/an toàn chung, tiêu đề chung).
 - "r" (viết lại): đoạn có thông tin riêng của dự án cũ (tên, địa danh, văn bản, số liệu, quy mô, thiết bị, kết quả tính toán, bảng số liệu…). Viết lại theo dữ kiện dự án mới, giữ văn phong và độ dài tương đương. Chỗ nào dự án mới CHƯA CÓ số liệu thì KHÔNG dùng số liệu của dự án cũ, mà ghi trong ngoặc vuông: [cần bổ sung: <nội dung cần cung cấp>]. Ô trong bảng số liệu của dự án cũ mà dự án mới chưa có: ghi [cần bổ sung].
 - "d" (bỏ): đoạn không áp dụng cho dự án mới (VD dự án mới chỉ có trạm thì bỏ các đoạn riêng về đường dây và ngược lại; văn bản pháp lý riêng của dự án cũ không có tương ứng).
 Tuyệt đối không bịa số hiệu văn bản, ngày tháng, số liệu.
@@ -1584,7 +1589,7 @@ ${ch.map(u=>`${u.id} | ${u.hdr?'tiêu đề trang':u.h?'tiêu đề':u.tbl?'ô b
 /* ================= MỤC THUYẾT MINH – đơn giản: thư mục mẫu + tài liệu mới → các tập cho dự án mới ================= */
 let appMode='tk';
 try{if(localStorage.getItem('tk_mode')==='tm')appMode='tm'}catch(e){}
-const TW={mau:null,docs:null,out:[],busy:false,pairs:null};   // mau: [{path,name,buf,on}] · docs: [{name,type,buf,text,n}]
+const TW={mau:null,docs:null,out:[],busy:false,pairs:null,hsId:(()=>{try{return localStorage.getItem('tw_hsId')||null}catch(e){return null}})()};   // mau: [{path,name,buf,on}] · docs: [{name,type,buf,text,n}]
 function setMode(m){
   appMode=m; try{localStorage.setItem('tk_mode',m)}catch(e){}
   document.querySelectorAll('.modesw button').forEach(b=>b.classList.toggle('on',b.dataset.m===m));
@@ -1637,10 +1642,12 @@ async function twRender(){
      </tbody></table>
      <div class="tmrow"><button id="twPAdd">+ Thêm dòng</button><button id="twPRe">↻ Tự nhận lại</button><span class="hint">Thêm dòng cho các chữ/số riêng cần đổi, VD: 2x63MVA → 2x40MVA, số hiệu văn bản, tên xã… Phần mềm tự đổi cả dạng IN HOA và không dấu (tên file).</span></div></div>
    <div class="tmstep"><h4>4. Tạo hồ sơ</h4>
-     <div class="tmrow"><button class="pri" id="twRun" ${TW.busy||!sel.length||!nP?'disabled':''} style="font-size:15px;padding:9px 18px">▶ Tạo ${sel.length||''} tập – tự sửa, không dùng AI</button>${!sel.length?'<span class="hint">Chọn hồ sơ mẫu ở bước 1</span>':!nP?'<span class="hint">Điền cột "Dự án mới" ở bước 3</span>':'<span class="hint">Chạy ngay trên máy, vài giây là xong. Hồ sơ lưu lên hệ thống để sửa online.</span>'}</div>
-     <details class="twai" ${TW.aiOpen?'open':''}><summary>✨ Dùng thêm AI để cập nhật số liệu theo tài liệu mới (tuỳ chọn)</summary>
+     <div class="tmrow"><span class="twstepno">①</span><button class="pri" id="twRun" ${TW.busy||!sel.length||!nP?'disabled':''} style="font-size:15px;padding:9px 18px">▶ Tạo hồ sơ ${sel.length||''} tập – không dùng AI</button>${!sel.length?'<span class="hint">Chọn hồ sơ mẫu ở bước 1</span>':!nP?'<span class="hint">Điền cột "Dự án mới" ở bước 3</span>':'<span class="hint">Dựng khung hồ sơ: thay thông tin dự án theo bảng thay thế, vài giây là xong.</span>'}</div>
+     ${(()=>{const h=TW.hsId&&twHs.get(TW.hsId);return h?`<div class="tmrow" style="background:#f0fdf4;border:1px solid #bbf7d0;border-radius:8px;padding:8px 12px">✓ Đã tạo hồ sơ <b>${esc(h.name)}</b> (${(h.taps||[]).length} tập) <button class="lnk" id="twGo2">✎ Mở hồ sơ</button></div>`:''})()}
+     <div class="tmrow"><span class="twstepno">②</span><button id="twRunAI" ${TW.busy||!(TW.hsId&&twHs.get(TW.hsId))||!D.length?'disabled':''} style="font-size:15px;padding:9px 18px">✨ AI cập nhật số liệu cho hồ sơ vừa tạo</button>${!(TW.hsId&&twHs.get(TW.hsId))?'<span class="hint">Bấm ① trước – AI sẽ sửa số liệu ngay trên các tập đã tạo, không tạo hồ sơ mới</span>':!D.length?'<span class="hint">Cần tài liệu dự án mới ở bước 2</span>':'<span class="hint">AI đọc tài liệu mới, sửa số liệu, bỏ phần không áp dụng, tô vàng chỗ còn thiếu – vẫn trong cùng hồ sơ.</span>'}</div>
+     <details class="twai" ${TW.aiOpen?'open':''}><summary>Cài đặt AI (khoá, mô hình, chế độ tiết kiệm)</summary>
        ${twAiBox()}
-       <div class="tmrow"><button id="twRunAI" ${TW.busy||!sel.length||!D.length?'disabled':''}>✨ Tạo ${sel.length||''} tập + AI cập nhật số liệu</button>${!D.length?'<span class="hint">Cần tài liệu dự án mới ở bước 2</span>':'<span class="hint">AI đọc tài liệu mới, sửa số liệu, bỏ phần không áp dụng, tô vàng chỗ còn thiếu. Mỗi tập mất vài phút.</span>'}</div></details>
+     </details>
      <div id="tmProg"></div><div id="twOut"></div></div>
   </div></div>`;
   twOutRender();
@@ -1674,7 +1681,8 @@ async function twRender(){
   W.querySelector('#twLoai').onchange=e=>twLS('loai',e.target.value);
   twAiBind(W);twModelBind(W);
   W.querySelector('#twRun').onclick=()=>twRun(false);
-  W.querySelector('#twRunAI').onclick=()=>twRun(true);
+  W.querySelector('#twRunAI').onclick=()=>{const h=TW.hsId&&twHs.get(TW.hsId);if(!h)return;twAiHsDialog(h,true)};
+  const g2=W.querySelector('#twGo2');if(g2)g2.onclick=()=>twOpen(TW.hsId);
   W.querySelector('.twai').addEventListener('toggle',e=>{TW.aiOpen=e.target.open});
   W.querySelector('.twpair').addEventListener('input',e=>{const t=e.target;const i=+(t.dataset.pa??t.dataset.pb??-1);if(i<0)return;const r=TW.pairs[i];
     if(t.dataset.pa!=null)r.a=t.value;else{r.b=t.value;t.classList.toggle('miss',!!r.a&&!t.value)}r.edited=1;twPairsSave();
@@ -1687,7 +1695,7 @@ async function twRender(){
 function twOutRender(){const box=$('#twOut');if(!box)return;if(!TW.out.length){box.innerHTML='';return}
   const ok=TW.out.filter(o=>o.tid);
   box.innerHTML=`<div class="tmai-res"><div class="lhd">Hồ sơ dự án mới <span>${ok.length}/${TW.out.length} tập</span></div>
-    <table class="lk"><thead><tr><th>Tập</th><th>Kết quả</th></tr></thead><tbody>${TW.out.map((o,i)=>`<tr><td>${esc(o.name)}</td><td>${o.err?`<span style="color:var(--warn)">Lỗi: ${esc(o.err)}</span>`:o.tid?`đã thay ${o.nrep||0} chỗ${o.ai?` · AI viết lại ${o.nr} đoạn · bỏ ${o.nd} đoạn không áp dụng · <b style="color:${o.missing?'#b45309':'#15803d'}">${o.missing?o.missing+' chỗ tô vàng cần bổ sung':'đủ số liệu'}</b>`:''}`:'<i>đang chờ…</i>'}</td></tr>`).join('')}</tbody></table>
+    <table class="lk"><thead><tr><th>Tập</th><th>Kết quả</th></tr></thead><tbody>${TW.out.map((o,i)=>`<tr><td>${esc(o.name)}</td><td>${o.err?`<span style="color:var(--warn)">Lỗi: ${esc(o.err)}</span>`:o.tid?`đã thay ${o.nrep||0} chỗ${o.big?' · <span style="color:var(--warn)">quá dài – không dùng AI (chỉ thay thông tin) để tiết kiệm</span>':''}${o.ai&&!o.big?` · AI viết lại ${o.nr} đoạn · bỏ ${o.nd} đoạn không áp dụng · <b style="color:${o.missing?'#b45309':'#15803d'}">${o.missing?o.missing+' chỗ tô vàng cần bổ sung':'đủ số liệu'}</b>`:''}`:'<i>đang chờ…</i>'}</td></tr>`).join('')}</tbody></table>
     ${TW.hsId&&ok.length?`<div class="tmrow"><button class="pri" id="twGo">✎ Mở hồ sơ để sửa online / mời người cùng sửa</button><button id="twZip">⤓ Tải tất cả (.zip)</button></div>`:''}</div>`;
   const g=box.querySelector('#twGo');if(g)g.onclick=()=>twOpen(TW.hsId);
   const z=box.querySelector('#twZip');if(z)z.onclick=()=>twExportAll(TW.hsId);
@@ -1715,9 +1723,11 @@ async function twRun(useAI){
       const dir=m.path.split('/').slice(0,-1).join('/'); o.path=(dir?dir+'/':'')+o.name; twOutRender();
       try{prog(`Tập ${i+1}/${sel.length} – ${m.name}: đang thay thông tin dự án…`);
         const r=await twReplaceBuf(m.buf,P);o.nrep=r.n;let blob=r.blob;
-        if(useAI){const rr=await tmConvertSample(await blob.arrayBuffer(),{dukien:dk.du_kien,loai,ten,noList:true},t=>prog(`Tập ${i+1}/${sel.length} – ${m.name}: ${t}`));Object.assign(o,{nr:rr.nr,nd:rr.nd,missing:rr.missing});blob=rr.blob}
+        const big=useAI&&(m.len||(m.len=(await docxText(m.buf)).length))>TW_AI_MAX;if(big)o.big=1;
+        if(useAI&&!big){const rr=await tmConvertSample(await blob.arrayBuffer(),{dukien:dk.du_kien,loai,ten,noList:true},t=>prog(`Tập ${i+1}/${sel.length} – ${m.name}: ${t}`));Object.assign(o,{nr:rr.nr,nd:rr.nd,missing:rr.missing});blob=rr.blob}
         prog(`Tập ${i+1}/${sel.length} – đang lưu lên máy chủ…`);o.tid=await twSaveTap(TW.hsId,o.name,o.path,await blob.arrayBuffer())}catch(err){o.err=err.message}
       twOutRender()}
+    try{localStorage.setItem('tw_hsId',TW.hsId||'')}catch(e){}twRender();
     const ok=TW.out.filter(o=>o.tid).length; toast(ok?`Đã tạo xong ${ok} tập – mở hồ sơ để sửa online hoặc tải về`:'Không tạo được tập nào');
     if(useAI){TW.cost=gemUseText();const el=$('#tmProg');setTimeout(()=>{const e2=$('#tmProg');if(e2)e2.innerHTML=`<div class="tmprog" style="background:#f0fdf4;border-color:#bbf7d0">💰 Lượt AI này: ${esc(TW.cost)}</div>`},50)}
   }catch(err){let msg=err.message;if(/API key not valid|API_KEY_INVALID|permission|403/i.test(msg))msg='Khoá AI không hợp lệ ('+msg+'). '+(gemOwn()?'Bấm “Bỏ khoá riêng” rồi dán lại khoá đúng (dạng AIza… hoặc AQ.…).':'Quản lý tổ bấm “Đổi khoá chung…” và dán lại khoá đúng (dạng AIza… hoặc AQ.…).');
@@ -1728,7 +1738,7 @@ async function twRun(useAI){
 // ---- khoá AI: dùng chung cả tổ
 function twAiBox(){const T=gemTeam(),own=gemOwn();
   const share=`<p class="hint">Chỗ dự án mới chưa có số liệu sẽ được <b>tô vàng</b> và tổng hợp ở bảng <b>"Danh mục số liệu cần cấp bổ sung"</b> cuối mỗi tập. Lưu ý: gói AI miễn phí của Google có thể dùng nội dung gửi lên để cải thiện dịch vụ – không gửi tài liệu mật.</p>`;
-  if(T.key&&!own)return `<div class="tmrow"><span style="color:#15803d">✓ Đang dùng <b>khoá AI chung của tổ</b> <code title="4 ký tự cuối – so với cột Key trong aistudio.google.com/apikey của từng tài khoản Google">…${esc(String(T.key).slice(-4))}</code> – không cần nhập gì.</span><span class="hint">Lưu bởi ${esc(memberName(T.by)||'?')}${T.at?' lúc '+fmtTime(T.at):''}</span>${isAdmin()?'<button id="twKeyEdit">Đổi khoá chung…</button>':''}</div>`+twModelRow()+share;
+  if(T.key&&(!own||!gemAdm()))return `<div class="tmrow"><span style="color:#15803d">✓ Đang dùng <b>khoá AI chung của tổ</b> <code title="4 ký tự cuối – so với cột Key trong aistudio.google.com/apikey của từng tài khoản Google">…${esc(String(T.key).slice(-4))}</code> – không cần nhập gì.</span><span class="hint">Lưu bởi ${esc(memberName(T.by)||'?')}${T.at?' lúc '+fmtTime(T.at):''}</span>${isAdmin()?'<button id="twKeyEdit">Đổi khoá chung…</button>':''}</div>`+twModelRow()+share;
   if(own)return twModelRow()+`<div class="tmrow"><span>Đang dùng <b>khoá AI riêng</b> trên máy này <code>…${esc(own.slice(-4))}</code>.</span><button id="twKeyOwnDel">Bỏ khoá riêng${T.key?' – dùng khoá chung của tổ':''}</button>${isAdmin()?'<button id="twKeyEdit">Cài khoá chung cho tổ…</button>':''}</div>`+share;
   return (isAdmin()?`<div class="warnbox" style="background:var(--acc2);color:var(--ink)"><b>Cài khoá AI dùng chung cho cả tổ</b> (làm một lần): vào <b>aistudio.google.com</b> → đăng nhập Google → <b>Get API key</b> → <b>Create API key</b> → chép khoá dán vào đây. Mọi thành viên sẽ dùng chung, không phải nhập lại.
      <div class="tmrow" style="margin-top:8px"><input id="twKeyNew" type="password" autocomplete="new-password" name="gemini-team-key" placeholder="Dán khoá API (dạng AIza… hoặc AQ.…)" style="width:320px"><button class="pri" id="twKeySave">Lưu khoá chung</button></div></div>`
@@ -1745,21 +1755,25 @@ function twAiBind(W){
 }
 
 // ---- chọn mô hình AI
-function twModelRow(){let list=[];try{list=JSON.parse(localStorage.getItem('tk_gem_models')||'[]')}catch(e){}list=list.filter(m=>!/banana|transcribe|tts|image|embed|live|audio|customtools|robotics|computer-use|veo|imagen|lyria/i.test(m));const cur=gemModel();if(cur&&!list.includes(cur))list.unshift(cur);
-  const T=gemTeam(),pk=(()=>{try{return localStorage.getItem('tk_gem_model_pick')||''}catch(e){return ''}})();
+function twModelRow(){
+  const T=gemTeam(),cur=gemModel();
+  if(!gemAdm())return `<div class="tmrow"><span>Mô hình AI: <b>${esc(cur||'(tự chọn)')}</b>${cur&&gemDesc(cur)?' – '+esc(gemDesc(cur)):''} · Chế độ tiết kiệm: <b>${twEco()?'bật':'tắt'}</b></span><span class="hint">do quản lý phần mềm cài đặt</span></div>`;
+  let list=[];try{list=JSON.parse(localStorage.getItem('tk_gem_models')||'[]')}catch(e){}list=list.filter(m=>!/banana|transcribe|tts|image|embed|live|audio|customtools|robotics|computer-use|veo|imagen|lyria/i.test(m));if(cur&&!list.includes(cur))list.unshift(cur);
   const rank=m=>(/pro/i.test(m)?0:/lite/i.test(m)?2:1)*1000-(parseFloat((m.match(/(\d+(?:\.\d+)?)/)||[0,0])[1])||0)*10+(/preview|exp/.test(m)?5:0);
   list=list.sort((a,b)=>rank(a)-rank(b));
-  return `<div class="tmrow"><label>Mô hình AI</label><select id="twModel" style="width:auto;max-width:520px">${list.map(m=>`<option value="${esc(m)}" ${m===cur?'selected':''}>${esc(m)}${gemDesc(m)?' – '+gemDesc(m):''}${m===T.model?' (mặc định của tổ)':''}</option>`).join('')}</select>
-    <button id="twModelLoad" title="Tải danh sách mô hình khoá này dùng được">↻ Danh sách</button>${isAdmin()&&cur&&cur!==T.model&&T.key?'<button id="twModelTeam">Đặt làm mặc định cho tổ</button>':''}
-    <span class="hint">${pk?'Đang chọn riêng trên máy này. ':''}Chạy song song ${gemConc()} phần/lần.</span></div>
-    <div class="tmrow"><label style="display:flex;gap:8px;align-items:center;margin:0"><input type="checkbox" id="twEco" style="width:auto" ${twEco()?'checked':''}> <b>Chế độ tiết kiệm</b></label><span class="hint">chỉ gửi cho AI các đoạn có số liệu, địa danh, văn bản, đơn vị; đoạn văn chung giữ nguyên như mẫu – rẻ và nhanh hơn nhiều lần. Bỏ tích nếu muốn AI rà toàn bộ.</span></div>`}
+  return `<div class="tmrow"><label>Mô hình AI của tổ</label><select id="twModel" style="width:auto;max-width:520px">${list.map(m=>`<option value="${esc(m)}" ${m===cur?'selected':''}>${esc(m)}${gemDesc(m)?' – '+gemDesc(m):''}</option>`).join('')}</select>
+    <button id="twModelLoad" title="Tải danh sách mô hình khoá này dùng được">↻ Danh sách</button><span class="hint">Chạy song song ${gemConc()} phần/lần. Chỉ quản lý đổi được – cả tổ dùng theo.</span></div>
+    <div class="tmrow"><label style="display:flex;gap:8px;align-items:center;margin:0"><input type="checkbox" id="twEco" style="width:auto" ${twEco()?'checked':''}> <b>Chế độ tiết kiệm</b> (cả tổ)</label><span class="hint">chỉ gửi cho AI các đoạn có số liệu, địa danh, văn bản, đơn vị; đoạn văn chung giữ nguyên như mẫu – rẻ và nhanh hơn nhiều lần.</span></div>`}
 function twModelBind(W){
-  const eco=W.querySelector('#twEco');if(eco)eco.onchange=()=>{try{localStorage.setItem('tk_gem_eco',eco.checked?'1':'0')}catch(e){}};
-  const sel=W.querySelector('#twModel');if(sel)sel.onchange=()=>{if(TW.busy){toast('Đang chạy – đổi mô hình sau khi xong');return}try{localStorage.setItem('tk_gem_model_pick',sel.value)}catch(e){}toast('Đã chọn mô hình '+sel.value);twRender()};
-  const ld=W.querySelector('#twModelLoad');if(ld)ld.onclick=async()=>{ld.disabled=true;try{const list=await gemModels(gemKey());localStorage.setItem('tk_gem_models',JSON.stringify(list));toast(`Khoá này dùng được ${list.length} mô hình`);twRender()}catch(e){toast('Lỗi: '+e.message);ld.disabled=false}};
-  const tm=W.querySelector('#twModelTeam');if(tm)tm.onclick=async()=>{const T=gemTeam();const fh=await dirH.getFileHandle('cau-hinh-ai.json',{create:true});await writeJson(fh,{...T,model:gemModel(),by:me?.id||'',at:Date.now()});try{localStorage.removeItem('tk_gem_model_pick')}catch(e){}toast('Đã đặt mô hình mặc định cho cả tổ');setTimeout(twRender,400)};
-  if(sel){let l=[];try{l=JSON.parse(localStorage.getItem('tk_gem_models')||'[]')}catch(e){}if(l.length<2&&gemKey()&&!TW.mlTried){TW.mlTried=1;gemModels(gemKey()).then(list=>{localStorage.setItem('tk_gem_models',JSON.stringify(list));if($('#twModel')&&!TW.busy)twRender()}).catch(()=>{})}}
+  if(!gemAdm())return;
+  const inModal=!!W.querySelector('.modal');const rr=()=>{if(!inModal&&!TWV.id)setTimeout(twRender,400)};
+  const eco=W.querySelector('#twEco');if(eco)eco.onchange=async()=>{try{await gemTeamSet({eco:eco.checked});toast('Đã '+(eco.checked?'bật':'tắt')+' chế độ tiết kiệm cho cả tổ')}catch(e){toast('Lỗi: '+e.message)}};
+  const sel=W.querySelector('#twModel');if(sel)sel.onchange=async()=>{if(TW.busy){toast('Đang chạy – đổi mô hình sau khi xong');return}try{localStorage.removeItem('tk_gem_model_pick');localStorage.setItem('tk_gem_model',sel.value);await gemTeamSet({model:sel.value});toast('Cả tổ sẽ dùng mô hình '+sel.value);rr()}catch(e){toast('Lỗi: '+e.message)}};
+  const ld=W.querySelector('#twModelLoad');if(ld)ld.onclick=async()=>{ld.disabled=true;try{const list=await gemModels(gemKey());localStorage.setItem('tk_gem_models',JSON.stringify(list));toast(`Khoá này dùng được ${list.length} mô hình`);rr()}catch(e){toast('Lỗi: '+e.message)}ld.disabled=false};
+  if(sel){let l=[];try{l=JSON.parse(localStorage.getItem('tk_gem_models')||'[]')}catch(e){}if(l.length<2&&gemKey()&&!TW.mlTried){TW.mlTried=1;gemModels(gemKey()).then(list=>{localStorage.setItem('tk_gem_models',JSON.stringify(list));if($('#twModel')&&!TW.busy&&!TWV.id)twRender()}).catch(()=>{})}}
 }
+
+const TW_AI_MAX=300000; // tập dài hơn (thường là phụ lục số liệu, báo cáo khảo sát) không gửi AI
 
 /* ================= HỒ SƠ THUYẾT MINH ONLINE – lưu trên máy chủ, chủ hồ sơ thêm thành viên cùng sửa ================= */
 // Du lieu tong ke/thuyetminh/projects/<id>.json      : thẻ hồ sơ (tên, chủ, nhân sự, danh sách tập)
@@ -2513,7 +2527,7 @@ async function twOcrDoc(f,all,onMsg){
   f.text=Object.keys(f.ocr).sort((a,b)=>a-b).map(i=>`[Trang ${i} – OCR]\n${f.ocr[i]}`).join('\n');
 }
 /* ================= AI CẬP NHẬT SỐ LIỆU CHO HỒ SƠ ĐÃ TẠO ================= */
-async function twAiHsDialog(h){
+async function twAiHsDialog(h,fromWizard){
   await twLoad();const docs=TW.docs.slice();
   const bg=modal(`<h3>✨ AI cập nhật số liệu theo tài liệu dự án mới</h3>
     <p class="hint">AI (Google Gemini) đọc tài liệu dự án mới – kể cả bản scan – rồi viết lại số liệu, đoạn mô tả trong các tập đã chọn, bỏ phần không áp dụng, <b>tô vàng</b> chỗ còn thiếu. Những chỗ đã sửa tay vẫn được giữ làm nền cho AI.</p>
@@ -2521,6 +2535,7 @@ async function twAiHsDialog(h){
     <input type="file" id="ai_add" multiple accept=".pdf,.docx,.txt" style="margin-top:4px">
     <h4 style="margin:12px 0 4px">Các tập cần cập nhật</h4>${(h.taps||[]).map(t=>`<label style="display:flex;gap:8px;align-items:center;margin:2px 0"><input type="checkbox" data-at="${esc(t.tid)}" checked style="width:auto"> ${esc(t.name)}</label>`).join('')}
     ${gemKey()?'':'<div class="warnbox" style="margin-top:8px">Chưa có khoá AI – quản lý tổ cài ở trang <b>+ Tạo hồ sơ thuyết minh</b> (bước 4 → Dùng thêm AI).</div>'}
+    <div style="margin-top:10px">${twModelRow()}</div>
     <p class="hint">Mỗi tập mất vài phút. Nên bấm <b>☁ Sao lưu Google</b> hoặc tải Word trước khi chạy nếu đã sửa tay nhiều.</p>`,
     async bg=>{if(!gemKey()){showErr(bg,'Chưa có khoá AI');return false}
       const add=[...bg.querySelector('#ai_add').files];const sel=docs.filter((d,i)=>bg.querySelector(`[data-ad="${i}"]`)?.checked);
@@ -2528,15 +2543,17 @@ async function twAiHsDialog(h){
       if(!sel.length){showErr(bg,'Chọn ít nhất một tài liệu');return false}
       const taps=(h.taps||[]).filter(t=>bg.querySelector(`[data-at="${t.tid}"]`)?.checked);if(!taps.length){showErr(bg,'Chọn ít nhất một tập');return false}
       twAiHsRun(h,sel,taps)},'✨ Chạy AI');
+  twModelBind(bg);
 }
 async function twAiHsRun(h,docs,taps){
-  TWV.busy=true;const prog=t=>{let el=$('#twProg');if(!el){el=document.createElement('div');el.id='twProg';const ph=$('#work .ph');if(ph)ph.after(el)}el.innerHTML=t?`<div class="tmprog" style="margin:0 20px 8px">⏳ ${esc(t)}</div>`:''};
+  TWV.busy=true;const prog=t=>{let el=$('#tmProg')||$('#twProg');if(!el){el=document.createElement('div');el.id='twProg';const ph=$('#work .ph');if(ph)ph.after(el)}el.innerHTML=t?`<div class="tmprog" style="margin:0 20px 8px">⏳ ${esc(t)}</div>`:''};
   let ok=0;
   gemUseReset();
-  try{await twFlush();prog('AI đang đọc tài liệu dự án mới…');const dk=await tmDukien(docs,prog);
+  try{await twFlush();prog('AI đang đọc tài liệu dự án mới…');const sig=JSON.stringify(docs.map(d=>[d.name,d.buf.byteLength,gemModel()]));let dk=await idbGet('tw:dk');if(!dk||dk.sig!==sig){dk={sig,...await tmDukien(docs,prog)};await idbSet('tw:dk',dk)}
     await twRef(`${TWP()}/${h.id}/dukien`).update({content:dk.du_kien||''}).catch(()=>{});
     for(let i=0;i<taps.length;i++){const tap=taps[i];prog(`Tập ${i+1}/${taps.length} – ${tap.name}: đang chuẩn bị…`);
       try{const buf=await (await twExportTap(h.id,tap,true,true)).arrayBuffer();
+        if((await docxText(buf)).length>TW_AI_MAX){toast(tap.name+': quá dài (phụ lục/khảo sát) – bỏ qua AI để tiết kiệm');continue}
         const r=await tmConvertSample(buf,{dukien:dk.du_kien,loai:h.loai||dk.loai||'',ten:h.name,noList:true},t=>prog(`Tập ${i+1}/${taps.length} – ${tap.name}: ${t}`));
         prog(`Tập ${i+1}/${taps.length} – đang lưu…`);const nt=await twSaveTap(h.id,tap.name,tap.path||tap.name,await r.blob.arrayBuffer());
         const hh=twHs.get(h.id)||h;const list=(hh.taps||[]).filter(t=>t.tid!==nt);const idx=list.findIndex(t=>t.tid===tap.tid);const neu=(hh.taps||[]).find(t=>t.tid===nt);
@@ -2546,7 +2563,7 @@ async function twAiHsRun(h,docs,taps){
         if(TWV.tid===tap.tid)TWV.tid=nt;ok++;toast(`${tap.name}: AI viết lại ${r.nr} đoạn, ${r.missing} chỗ tô vàng`)}
       catch(e){toast('Lỗi '+tap.name+': '+e.message)}}
   }catch(e){let m=e.message;if(/API key not valid|API_KEY_INVALID|403/i.test(m))m='Khoá AI không hợp lệ – quản lý tổ đổi lại khoá chung';toast('Lỗi: '+m)}
-  prog('');TWV.busy=false;TWV.bkDirty=true;if(TWV.id===h.id)twOpen(h.id,TWV.tid);if(ok)toast(`Đã cập nhật ${ok} tập bằng AI – ${gemUseText()}`);
+  prog('');TWV.busy=false;TWV.bkDirty=true;if(TWV.id===h.id)twOpen(h.id,TWV.tid);else if(appMode==='tm'&&!TWV.id&&$('#twRun')){const c=gemUseText();twRender().then(()=>{const e=$('#tmProg');if(e)e.innerHTML=`<div class="tmprog" style="background:#f0fdf4;border-color:#bbf7d0">✓ AI đã cập nhật ${ok} tập trong hồ sơ <b>${esc(h.name)}</b> – 💰 ${esc(c)}</div>`})}if(ok)toast(`Đã cập nhật ${ok} tập bằng AI – ${gemUseText()}`);
 }
 
 function projectForm(p){
