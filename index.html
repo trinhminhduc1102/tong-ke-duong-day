@@ -1726,7 +1726,7 @@ async function twRun(useAI){
     const ten=twLS('ten')||(rowT&&rowT.b)||dk.ten||'Dự án mới', loai=twLS('loai')||dk.loai||'';
     prog('Đang tạo hồ sơ trên máy chủ…');TW.hsId=await twCreateHs(ten,ten,loai,dk.du_kien);
     const pairs=TW.pairs.filter(r=>r.a&&r.on!==false).map(r=>({k:r.k||'',a:r.a,b:r.b||''}));
-    await twRef(`${TWP()}/${TW.hsId}.json`).update({pairs});const hh=twHs.get(TW.hsId);if(hh)hh.pairs=pairs;twRenderList();
+    await twRef(`${TWP()}/${TW.hsId}.json`).update({pairs});if(useAI)await twDocsMetaAdd(twHs.get(TW.hsId)||{id:TW.hsId},TW.docs);const hh=twHs.get(TW.hsId);if(hh)hh.pairs=pairs;twRenderList();
     for(let i=0;i<sel.length;i++){const m=sel[i],o=TW.out[i];
       const dir=m.path.split('/').slice(0,-1).join('/'); o.path=(dir?dir+'/':'')+o.name; twOutRender();
       try{prog(`Tập ${i+1}/${sel.length} – ${m.name}: đang thay thông tin dự án…`);
@@ -1914,7 +1914,7 @@ async function twOpen(id,tid){
 function twHead(full){
   const h=twHs.get(TWV.id);if(!h)return;const can=twCan(h),own=twIsOwner(h);
   const head=`<div><h2>${esc(h.name)}</h2><div class="meta">Thuyết minh · người tạo: <b>${esc(memberName(ownerOf(h))||'?')}</b>${(h.nhanSu||[]).length?` · cùng sửa: ${h.nhanSu.map(x=>esc(memberName(x))).join(', ')}`:''} · cập nhật ${fmtTime(h.updatedAt)}</div></div>
-    <div class="act">${(h.od||{}).folder?`<a class="btnlike" href="${esc(h.od.folder)}" target="_blank" rel="noopener" style="text-decoration:none">📂 Mở thư mục OneDrive</a>`:''}${(h.gb||{}).folderUrl?`<a id="twBkLink" class="btnlike" href="${esc(h.gb.folderUrl)}" target="_blank" rel="noopener" style="text-decoration:none" title="Mở thư mục sao lưu trên Google Drive">📂</a>`:''}${can?'<button id="twAiHs" title="AI đọc tài liệu dự án mới và viết lại số liệu trong các tập">✨ AI cập nhật số liệu</button>':''}<button id="twInfo" title="Tên dự án, bảng thay thế thông tin – áp dụng lại cho mọi tập">⚙ Thông tin dự án</button><button id="twBk" title="Sao lưu file Word các tập lên Google Drive của tổ (tự sao lưu 10 phút/lần khi có sửa)" ${can?'':'disabled'}>${twBkLabel(h)}</button><button id="twNs">👥 Nhân sự${(h.nhanSu||[]).length?' ('+h.nhanSu.length+')':''}</button>${can?'<button id="twAdd">+ Thêm tập từ quyển mẫu…</button>':''}<button id="twZipAll" class="pri">⤓ Tải cả hồ sơ (.zip)</button>${own?'<button id="twDel" class="danger">Xoá</button>':''}</div>`;
+    <div class="act">${(h.od||{}).folder?`<a class="btnlike" href="${esc(h.od.folder)}" target="_blank" rel="noopener" style="text-decoration:none">📂 Mở thư mục OneDrive</a>`:''}${(h.gb||{}).folderUrl?`<a id="twBkLink" class="btnlike" href="${esc(h.gb.folderUrl)}" target="_blank" rel="noopener" style="text-decoration:none" title="Mở thư mục sao lưu trên Google Drive">📂</a>`:''}${can?'<button id="twAiHs" title="AI đọc tài liệu dự án mới và viết lại số liệu trong các tập">✨ AI cập nhật số liệu</button>':''}<button id="twDocs" title="Tài liệu dự án, tóm tắt dữ kiện AI dùng – bổ sung tài liệu mới">📎 Tài liệu dự án${(h.docs||[]).length?' ('+h.docs.length+')':''}</button><button id="twInfo" title="Tên dự án, bảng thay thế thông tin – áp dụng lại cho mọi tập">⚙ Thông tin dự án</button><button id="twBk" title="Sao lưu file Word các tập lên Google Drive của tổ (tự sao lưu 10 phút/lần khi có sửa)" ${can?'':'disabled'}>${twBkLabel(h)}</button><button id="twNs">👥 Nhân sự${(h.nhanSu||[]).length?' ('+h.nhanSu.length+')':''}</button>${can?'<button id="twAdd">+ Thêm tập từ quyển mẫu…</button>':''}<button id="twZipAll" class="pri">⤓ Tải cả hồ sơ (.zip)</button>${own?'<button id="twDel" class="danger">Xoá</button>':''}</div>`;
   const tabs=(h.taps||[]).map(t=>`<button data-tt="${esc(t.tid)}" class="${t.tid===TWV.tid?'on':''}">${esc(t.name.replace(/\.docx$/i,''))}</button>`).join('');
   if(full||!$('#twTabs')){$('#work').innerHTML=`<div class="ph">${head}</div>${can?'':`<div class="warnbox" style="margin:0 20px 8px"><b>Chỉ xem</b> – hồ sơ của <b>${esc(memberName(ownerOf(h))||'người khác')}</b>. Muốn sửa cùng, nhờ chủ hồ sơ thêm bạn vào <b>Nhân sự</b>. Bạn vẫn tải Word được.</div>`}${(h.gd||{}).main?`<div class="warnbox" style="margin:0 20px 8px;background:#eff6ff;border-color:#bfdbfe;color:#1e3a8a">📄 Hồ sơ này <b>đang được sửa trên Google Docs</b> – bấm <b>📄 Mở Google Docs</b> trên thanh công cụ của từng tập. Bản trong phần mềm dưới đây là bản lúc đưa lên, chỉ để tham khảo. <b>⤓ Tải cả hồ sơ (.zip)</b> lấy bản mới nhất từ Google Docs.</div>`:''}${(h.od||{}).main?`<div class="warnbox" style="margin:0 20px 8px;background:#eff6ff;border-color:#bfdbfe;color:#1e3a8a">☁ Hồ sơ này <b>đang được sửa trên OneDrive / Word Online</b> – bản trong phần mềm chỉ để tham khảo. Bấm <b>☁ Mở bằng Word Online</b> trên thanh công cụ của từng tập, hoặc <b>📂 Mở thư mục OneDrive</b>.</div>`:''}<div class="tabs" id="twTabs">${tabs}</div><div class="pane" id="twEd"></div>`;
     $('#twTabs').onclick=e=>{const b=e.target.closest('[data-tt]');if(b)twOpenTap(b.dataset.tt)}}
@@ -1926,6 +1926,7 @@ function twHead(full){
   const a=$('#twAdd');if(a)a.onclick=()=>twAddTapDialog(h);
   $('#twBk').onclick=()=>twBkClick(h);
   $('#twInfo').onclick=()=>twInfoDialog(h);
+  $('#twDocs').onclick=()=>twDocsDialog(h);
   const ah=$('#twAiHs');if(ah)ah.onclick=()=>twAiHsDialog(h);
   $('#twZipAll').onclick=()=>(h.gd||{}).main?ggZip(h).catch(e=>toast('Lỗi: '+e.message)):twExportAll(h.id);
   const dl=$('#twDel');if(dl)dl.onclick=()=>modal(`<h3>Xoá hồ sơ thuyết minh?</h3><p>Xoá <b>${esc(h.name)}</b> cùng ${(h.taps||[]).length} tập và mọi chỉnh sửa. Không khôi phục được.</p><label>Gõ <b>xoa</b> để xác nhận</label><input id="f_c">`,
@@ -2558,12 +2559,12 @@ async function twAiHsDialog(h,fromWizard){
       twAiHsRun(h,sel,taps)},'✨ Chạy AI');
   twModelBind(bg);
 }
-async function twAiHsRun(h,docs,taps){
+async function twAiHsRun(h,docs,taps,dkText){
   TWV.busy=true;const prog=t=>{let el=$('#tmProg')||$('#twProg');if(!el){el=document.createElement('div');el.id='twProg';const ph=$('#work .ph');if(ph)ph.after(el)}el.innerHTML=t?`<div class="tmprog" style="margin:0 20px 8px">⏳ ${esc(t)}</div>`:''};
   let ok=0;
   gemUseReset();
-  try{await twFlush();prog('AI đang đọc tài liệu dự án mới…');const sig=JSON.stringify(docs.map(d=>[d.name,d.buf.byteLength,gemModel()]));let dk=await idbGet('tw:dk');if(!dk||dk.sig!==sig){dk={sig,...await tmDukien(docs,prog)};await idbSet('tw:dk',dk)}
-    await twRef(`${TWP()}/${h.id}/dukien`).update({content:dk.du_kien||''}).catch(()=>{});
+  try{await twFlush();prog('AI đang đọc tài liệu dự án mới…');let dk;if(dkText!=null){dk={du_kien:dkText}}else{const sig=JSON.stringify(docs.map(d=>[d.name,d.buf.byteLength,gemModel()]));dk=await idbGet('tw:dk');if(!dk||dk.sig!==sig){dk={sig,...await tmDukien(docs,prog)};await idbSet('tw:dk',dk)}}
+    if(dkText==null){await twRef(`${TWP()}/${h.id}/dukien`).update({content:dk.du_kien||''}).catch(()=>{});await twDocsMetaAdd(h,docs)}
     for(let i=0;i<taps.length;i++){const tap=taps[i];prog(`Tập ${i+1}/${taps.length} – ${tap.name}: đang chuẩn bị…`);
       try{const buf=await (await twExportTap(h.id,tap,true,true)).arrayBuffer();
         if((await docxText(buf)).length>TW_AI_MAX){toast(tap.name+': quá dài (phụ lục/khảo sát) – bỏ qua AI để tiết kiệm');continue}
@@ -2577,6 +2578,39 @@ async function twAiHsRun(h,docs,taps){
       catch(e){toast('Lỗi '+tap.name+': '+e.message)}}
   }catch(e){let m=e.message;if(/API key not valid|API_KEY_INVALID|403/i.test(m))m='Khoá AI không hợp lệ – quản lý tổ đổi lại khoá chung';toast('Lỗi: '+m)}
   prog('');TWV.busy=false;TWV.bkDirty=true;if(TWV.id===h.id)twOpen(h.id,TWV.tid);else if(appMode==='tm'&&!TWV.id&&$('#twRun')){const c=gemUseText();twRender().then(()=>{const e=$('#tmProg');if(e)e.innerHTML=`<div class="tmprog" style="background:#f0fdf4;border-color:#bbf7d0">✓ AI đã cập nhật ${ok} tập trong hồ sơ <b>${esc(h.name)}</b> – 💰 ${esc(c)}</div>`})}if(ok)toast(`Đã cập nhật ${ok} tập bằng AI – ${gemUseText()}`);
+}
+/* ================= TÀI LIỆU DỰ ÁN CỦA HỒ SƠ: xem / sửa tóm tắt dữ kiện, bổ sung tài liệu mới ================= */
+async function twDocsMetaAdd(h,docs){if(!h||!h.id)return;const cur=(twHs.get(h.id)||h).docs||[];const m=[...cur];
+  docs.forEach(d=>{const x={name:d.name,n:d.n||0,size:(d.buf&&d.buf.byteLength)||0,at:Date.now(),by:me?.id||''};const i=m.findIndex(y=>y.name===d.name);if(i>=0)m[i]=x;else m.push(x)});
+  await twRef(`${TWP()}/${h.id}.json`).update({docs:m}).catch(()=>{});const hh=twHs.get(h.id);if(hh)hh.docs=m}
+async function twReadFiles(fl){const out=[];for(const f of fl){const buf=await f.arrayBuffer();let text='',n=1,type=f.type||'';
+  try{if(/\.pdf$/i.test(f.name)){const r=await pdfText(buf);text=r.pages.map((t,i)=>`[Trang ${i+1}]\n${t}`).join('\n');n=r.n;type='application/pdf'}else if(/\.docx$/i.test(f.name))text=await docxText(buf);else text=new TextDecoder().decode(buf)}catch(e){}
+  out.push({name:f.name,type,buf,text,n,rawLen:text.length})}return out}
+async function twDocsDialog(h){
+  const can=twCan(h);let dk='';try{dk=((await twRef(`${TWP()}/${h.id}/dukien`).get()).data()||{}).content||''}catch(e){}
+  const docs=h.docs||[];const kb=n=>n>1e6?(n/1e6).toFixed(1)+' MB':Math.round(n/1e3)+' kB';
+  const bg=modal(`<h3>📎 Tài liệu dự án – ${esc(h.name)}</h3>
+    <h4 style="margin:8px 0 4px">Tài liệu đã dùng</h4>
+    ${docs.length?`<table class="lk"><tbody>${docs.map(d=>`<tr><td>${esc(d.name)}</td><td class="hint">${d.n||'?'} trang · ${kb(d.size||0)}</td><td class="hint">${fmtTime(d.at)}${d.by?' · '+esc(memberName(d.by)):''}</td></tr>`).join('')}</tbody></table>`:'<p class="hint">Chưa ghi nhận tài liệu (hồ sơ tạo bằng bản cũ hoặc không dùng AI).</p>'}
+    <h4 style="margin:12px 0 4px">Tóm tắt dữ kiện dự án <small class="hint">(AI dùng bản này để viết các tập – sửa hoặc gõ thêm thông tin trực tiếp được)</small></h4>
+    <textarea id="dk_t" style="width:100%;min-height:220px;font-size:13px;font-family:inherit" ${can?'':'readonly'} placeholder="Chưa có – bổ sung tài liệu bên dưới hoặc gõ thông tin dự án vào đây (tên, địa điểm, quy mô, chiều dài, điểm đầu/cuối, căn cứ pháp lý…)">${esc(dk)}</textarea>
+    ${can?`<h4 style="margin:12px 0 4px">Bổ sung tài liệu mới</h4>
+    <input type="file" id="dk_f" multiple accept=".pdf,.docx,.txt"><p class="hint" style="margin:4px 0">AI đọc tài liệu mới và thêm vào đầu bản tóm tắt (thông tin mới được ưu tiên nếu khác thông tin cũ).</p>
+    <h4 style="margin:12px 0 4px">Sau khi lưu, cho AI cập nhật lại các tập</h4>
+    ${(h.taps||[]).map(t=>`<label style="display:flex;gap:8px;align-items:center;margin:2px 0"><input type="checkbox" data-dt="${esc(t.tid)}" style="width:auto"> ${esc(t.name)}</label>`).join('')}
+    <p class="hint">Không tích tập nào: chỉ lưu tóm tắt – dùng cho lần chạy AI / thêm tập sau. ${gemKey()?'':'<b style="color:var(--warn)">Chưa có khoá AI.</b>'}</p>`:''}
+    <div id="dk_msg" class="hint"></div>`,
+    async bg=>{if(!can)return;const msg=t=>{bg.querySelector('#dk_msg').innerHTML=t};let text=bg.querySelector('#dk_t').value.trim();
+      const fl=[...bg.querySelector('#dk_f').files];const taps=(h.taps||[]).filter(t=>bg.querySelector(`[data-dt="${t.tid}"]`)?.checked);
+      if((fl.length||taps.length)&&!gemKey()){showErr(bg,'Chưa có khoá AI');return false}
+      let nd=[];
+      if(fl.length){try{gemUseReset();msg('⏳ Đang đọc tài liệu mới…');nd=await twReadFiles(fl);const r=await tmDukien(nd,t=>msg('⏳ '+esc(t)));
+          text=`## THÔNG TIN BỔ SUNG (${new Date().toLocaleDateString('vi-VN')} – ${nd.map(d=>d.name).join(', ')}) – ưu tiên nếu khác thông tin dưới\n${(r.du_kien||'').trim()}\n\n${text}`.trim()}
+        catch(e){showErr(bg,'Không đọc được tài liệu: '+e.message);return false}}
+      await twRef(`${TWP()}/${h.id}/dukien`).update({content:text}).catch(async()=>{await twRef(`${TWP()}/${h.id}/dukien`).set({path:`${TWP()}/${h.id}/dukien`,dir:`${TWP()}/${h.id}`,content:text,owner:ownerOf(h)||'',editors:editorsOf(h)})});
+      if(nd.length){await twDocsMetaAdd(h,nd);await twLoad();nd.forEach(d=>{const i=TW.docs.findIndex(x=>x.name===d.name);if(i>=0)TW.docs[i]=d;else TW.docs.push(d)});await twSaveDocs();idbSet('tw:dk',null)}
+      toast('Đã lưu tóm tắt dữ kiện dự án'+(fl.length?' – '+gemUseText():''));
+      if(taps.length)twAiHsRun(h,[],taps,text);},can?'Lưu':'Đóng',can?'Huỷ':'');
 }
 
 function projectForm(p){
