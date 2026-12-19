@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Tổng kê đường dây – Tổ thiết kế</title>
+<title>Phòng TK1 - XNTV - NPSC</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
@@ -218,13 +218,13 @@ tr:hover .rowbtns{opacity:1}
 <div id="splash" title="Bấm để bắt đầu">
   <div class="card">
     <svg class="logo" viewBox="0 0 64 64" fill="none" stroke="#fff" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M32 4 L22 60 M32 4 L42 60 M25 42 H39 M27 30 H37 M29 18 H35 M14 14 H50 M18 24 H46 M14 14 V20 M50 14 V20 M18 24 V29 M46 24 V29"/></svg>
-    <h1>Tổng kê phần đường dây</h1>
-    <div class="sub">Bảng kê theo vị trí cột · cáp quang · liệt kê vật liệu tự động</div>
+    <h1>Phòng TK1 - XNTV - NPSC</h1>
+    <div class="sub">Tổng kê đường dây · Thuyết minh dự án · Theo dõi hồ sơ</div>
     <div class="hint2">Bấm vào màn hình để bắt đầu</div>
   </div>
 </div>
 <header>
-  <h1>Tổng kê phần đường dây</h1>
+  <h1>Phòng TK1 - XNTV - NPSC</h1>
   <span class="sub" id="userbar"></span>
   <span class="sp"></span>
   <a href="#" id="aboutLink" style="font-size:12px;color:var(--mute);text-decoration:none;margin-right:12px" title="Giới thiệu phần mềm">ⓘ Tác giả: Trịnh Minh Đức</a>
@@ -242,7 +242,7 @@ tr:hover .rowbtns{opacity:1}
       <input id="q" type="search" name="tim-kiem-du-an" autocomplete="off" placeholder="Tìm dự án…">
     </div>
     <div id="plist"></div>
-    <div class="credit">Phần mềm Tổng kê đường dây<br>© Tác giả <b>Trịnh Minh Đức</b></div>
+    <div class="credit">Phòng TK1 - XNTV - NPSC<br>© Tác giả <b>Trịnh Minh Đức</b></div>
   </aside>
   <section id="work"><div class="empty" style="margin-top:60px">Chọn một dự án bên trái hoặc bấm <b>+ Tạo dự án</b>.</div></section>
 </main>
@@ -512,7 +512,7 @@ function showConnect(reconnectName){
   $('#plist').innerHTML='';
   $('#work').innerHTML=`<div class="empty" style="margin:50px auto;max-width:560px;text-align:left">
     <h2 style="font-size:17px;margin:0 0 10px;color:var(--ink)">Kết nối thư mục dữ liệu chung</h2>
-    ${supported?`<p>Dữ liệu của cả tổ nằm trong thư mục <b>Du lieu tong ke</b> trên OneDrive (cùng chỗ với file này). Bấm nút dưới rồi chọn đúng thư mục đó. Trình duyệt sẽ hỏi quyền <b>xem và sửa</b> – chọn <b>Cho phép</b>.</p>
+    ${supported?`<p>Dữ liệu của cả phòng nằm trong thư mục <b>Du lieu tong ke</b> trên OneDrive (cùng chỗ với file này). Bấm nút dưới rồi chọn đúng thư mục đó. Trình duyệt sẽ hỏi quyền <b>xem và sửa</b> – chọn <b>Cho phép</b>.</p>
     <p style="margin-top:14px">${reconnectName?`<button class="pri" id="bRe">Mở lại thư mục “${esc(reconnectName)}”</button> <button id="bPick">Chọn thư mục khác…</button>`:`<button class="pri" id="bPick">Chọn thư mục dữ liệu…</button>`}</p>
     <p style="font-size:12px;margin-top:14px">Lần đầu dùng, nếu chưa có thư mục chung thì tạo một thư mục trống trên OneDrive rồi chọn nó – trang sẽ tự tạo danh mục và chỗ lưu dự án.</p>`
     :`<p class="warnbox">Trình duyệt này không hỗ trợ ghi file vào thư mục. Hãy mở file bằng <b>Google Chrome</b> hoặc <b>Microsoft Edge</b> trên máy tính.</p>`}</div>`;
@@ -557,7 +557,7 @@ const inpCss='width:100%;padding:8px;border:1px solid var(--line);border-radius:
 const fbErr=e=>({'auth/invalid-email':'Email không hợp lệ.','auth/user-not-found':'Sai email hoặc mật khẩu.','auth/wrong-password':'Sai email hoặc mật khẩu.','auth/invalid-credential':'Sai email hoặc mật khẩu.','auth/invalid-login-credentials':'Sai email hoặc mật khẩu.','auth/email-already-in-use':'Email này đã đăng ký – hãy đăng nhập.','auth/weak-password':'Mật khẩu cần ít nhất 6 ký tự.','auth/too-many-requests':'Thử sai quá nhiều lần, đợi vài phút rồi thử lại.','auth/network-request-failed':'Không có kết nối mạng.','permission-denied':'Không có quyền truy cập.'}[e.code]||e.message);
 function showSignIn(msg){
   lockUi(true);renderUserBar();setStatus('Chưa đăng nhập');
-  centerCard(`<h2 style="font-size:18px;margin:0 0 4px">Đăng nhập</h2><p class="hint">Tài khoản của tổ thiết kế đường dây.</p>
+  centerCard(`<h2 style="font-size:18px;margin:0 0 4px">Đăng nhập</h2><p class="hint">Tài khoản của Phòng TK1 – Xí nghiệp Tư vấn – NPSC.</p>
     <input id="li_em" type="email" placeholder="Email" style="${inpCss}" autocomplete="username"><input id="li_pw" type="password" placeholder="Mật khẩu" style="${inpCss}" autocomplete="current-password">
     <div id="li_err">${msg?`<div class="warnbox">${esc(msg)}</div>`:''}</div>
     <p style="margin:10px 0"><button class="pri" id="li_ok" style="width:100%">Đăng nhập</button></p>
@@ -601,7 +601,7 @@ function watchUsers(){
   usersUnsub=fdb.collection('users').onSnapshot(s=>{members=s.docs.map(d=>({id:d.id,...d.data(),khoa:d.data().trangThai!=='duyet'}));
     const mine=members.find(m=>m.id===fbUser?.uid); if(mine&&me){const was=me.trangThai;Object.assign(me,mine);if(mine.trangThai!=='duyet'&&was==='duyet'){toast('Tài khoản của bạn vừa bị khoá');location.reload()}}
     renderUserBar(); const mm=document.getElementById('mlist'); if(mm&&window._renderMembers) window._renderMembers();
-    if(!curId&&$('#work .ph h2')?.textContent==='Theo dõi dự án của tổ') renderDash();
+    if(!curId&&$('#work .ph h2')?.textContent==='Theo dõi dự án của phòng') renderDash();
   },()=>{});
 }
 async function onAuth(u){
@@ -700,7 +700,7 @@ function renderDash(){
   const list=real.filter(p=>(!f.pt||p.phuTrach===f.pt||(f.pt==='_none'&&!p.phuTrach))&&(!f.tt||(p.trangThai||'Đang làm')===f.tt));
   const byTT=TRANG_THAI.map(t=>[t,real.filter(p=>(p.trangThai||'Đang làm')===t).length]);
   const today=new Date().toISOString().slice(0,10);
-  $('#work').innerHTML=`<div class="ph"><div><h2>Theo dõi dự án của tổ</h2><div class="meta">${real.length} dự án · ${members.filter(m=>m.trangThai==='duyet').length} thành viên${isAdmin()?' · bạn là quản lý':''}</div></div>
+  $('#work').innerHTML=`<div class="ph"><div><h2>Theo dõi dự án của phòng</h2><div class="meta">${real.length} dự án · ${members.filter(m=>m.trangThai==='duyet').length} thành viên${isAdmin()?' · bạn là quản lý':''}</div></div>
     <div class="act">${isAdmin()?`<button id="dMem">Thành viên tổ…${members.filter(m=>m.trangThai==='cho').length?` <b style="color:#c2410c">(${members.filter(m=>m.trangThai==='cho').length} chờ duyệt)</b>`:''}</button><button id="dImp">Nhập dữ liệu cũ…</button><button id="dBak">⤓ Sao lưu toàn bộ</button>`:''}</div></div>
   <div class="pane">
     <div class="kpis">${byTT.map(([t,n])=>`<div class="kpi" style="cursor:pointer;${f.tt===t?'outline:2px solid var(--acc)':''}" data-tt="${esc(t)}"><span>${esc(t)}</span><b style="color:${TT_COLOR[t]}">${n}</b></div>`).join('')}</div>
@@ -708,7 +708,7 @@ function renderDash(){
       <label class="hint" style="margin:0">Phụ trách</label><select id="dPt" style="padding:5px;border:1px solid var(--line);border-radius:6px;background:var(--panel)"><option value="">Tất cả</option><option value="_none" ${f.pt==='_none'?'selected':''}>(Chưa giao)</option>${members.filter(m=>m.trangThai==='duyet').map(m=>`<option value="${esc(m.id)}" ${f.pt===m.id?'selected':''}>${esc(m.ten)}</option>`).join('')}</select>
       ${f.tt?`<button class="ghost" id="dClr">Bỏ lọc “${esc(f.tt)}”</button>`:''}</div>
     <table class="lk" style="min-width:1080px"><thead><tr><th>Dự án</th><th>Người tạo</th><th>Tỉnh</th><th>Giai đoạn</th><th>Phụ trách</th><th>Trạng thái</th><th>Hạn</th><th style="text-align:right">Số VT</th><th style="text-align:right">Chiều dài (m)</th><th>Sửa lần cuối</th></tr></thead><tbody>
-    ${[['Dự án của tôi',list.filter(isMine)],['Dự án chung của tổ',list.filter(p=>!isMine(p))]].map(([lb,ls])=>`<tr><td colspan="10" style="background:var(--line2);font-weight:700;font-size:12px">${lb} <span style="font-weight:500;color:var(--mute)">(${ls.length})</span></td></tr>`+(ls.map(p=>{const tt=p.trangThai||'Đang làm';const late=p.han&&p.han<today&&tt!=='Đã xong';return `<tr data-open="${esc(p.id)}" style="cursor:pointer">
+    ${[['Dự án của tôi',list.filter(isMine)],['Dự án chung của phòng',list.filter(p=>!isMine(p))]].map(([lb,ls])=>`<tr><td colspan="10" style="background:var(--line2);font-weight:700;font-size:12px">${lb} <span style="font-weight:500;color:var(--mute)">(${ls.length})</span></td></tr>`+(ls.map(p=>{const tt=p.trangThai||'Đang làm';const late=p.han&&p.han<today&&tt!=='Đã xong';return `<tr data-open="${esc(p.id)}" style="cursor:pointer">
       <td><b>${esc(p.name)}</b></td><td>${esc(memberName(ownerOf(p)||p.createdBy))}</td><td>${esc(p.tinh||'')}</td><td>${esc(p.gd||'')}</td><td>${esc(memberName(p.phuTrach))||'<span style="color:var(--mute)">chưa giao</span>'}</td>
       <td><span style="color:${TT_COLOR[tt]};font-weight:600">${esc(tt)}</span></td><td style="${late?'color:var(--warn);font-weight:600':''}">${p.han?new Date(p.han).toLocaleDateString('vi-VN'):''}${late?' (quá hạn)':''}</td>
       <td class="num">${p.nRows||0}</td><td class="num">${fmt(p.len||0,1)}</td><td>${esc(memberName(p.updatedBy))} · ${fmtTime(p.updatedAt)}</td></tr>`}).join('')||'<tr><td colspan="10" class="empty">Không có dự án nào.</td></tr>')).join('')}
@@ -728,9 +728,21 @@ function renderDash(){
 
 /* ---------------- Giới thiệu tác giả ---------------- */
 (()=>{const sp=document.getElementById('splash');const hide=()=>{sp.classList.add('hide');setTimeout(()=>sp.remove(),600)};sp.onclick=hide;setTimeout(hide,2800)})();
-document.getElementById('aboutLink').onclick=e=>{e.preventDefault();modal(`<h3>Giới thiệu</h3>
-  <p style="line-height:1.7"><b>Phần mềm Tổng kê phần đường dây</b><br>Lập bảng kê theo vị trí cột, bảng kê cáp quang, liệt kê vật liệu tự động; nhập từ file Excel bảng kê có sẵn; xuất Excel định dạng sẵn để in; dùng chung cho cả tổ qua OneDrive.</p>
-  <p style="line-height:1.7">Tác giả: <b>Trịnh Minh Đức</b></p>`,()=>{},'Đóng',null)};
+document.getElementById('aboutLink').onclick=e=>{e.preventDefault();modal(`<h3>Giới thiệu phần mềm</h3>
+  <p style="line-height:1.7;margin-top:0"><b style="font-size:15px">Phòng TK1 - XNTV - NPSC</b><br>Phần mềm làm việc chung của Phòng Thiết kế 1 – Xí nghiệp Tư vấn – Công ty Dịch vụ Điện lực miền Bắc (NPSC). Dữ liệu lưu trực tuyến, mọi thành viên cùng xem và cùng sửa theo phân quyền từng dự án.</p>
+  <div style="line-height:1.7"><b>📏 Tổng kê đường dây</b>
+  <ul style="margin:2px 0 8px;padding-left:20px">
+    <li>Lập bảng kê theo vị trí cột và bảng kê cáp quang; nhập mặt cắt dọc từ file DXF.</li>
+    <li>Tự liệt kê vật liệu, cộng hao hụt theo danh mục thiết bị.</li>
+    <li>Xuất Excel đúng mẫu để in; số lượng liệt kê là công thức link từ bảng kê.</li>
+    <li>Nhập bảng kê Excel có sẵn (đọc được font TCVN3) và <b>kiểm tra</b> liệt kê vật liệu trong file đã đúng với bảng kê chưa.</li>
+    <li>Theo dõi trạng thái các dự án của phòng.</li></ul>
+  <b>📝 Thuyết minh</b>
+  <ul style="margin:2px 0 8px;padding-left:20px">
+    <li>Đưa bộ thuyết minh dự án mẫu và tài liệu của dự án mới; AI viết lại các tập theo số liệu dự án mới.</li>
+    <li>Sửa trực tiếp trong phần mềm như Word, nhiều người cùng sửa; tải về file Word.</li>
+    <li>Cập nhật thêm tài liệu, thêm tập, tự sao lưu lên Google Drive.</li></ul></div>
+  <p style="line-height:1.7;margin-bottom:0">Tác giả: <b>Trịnh Minh Đức</b></p>`,()=>{},'Đóng',null)};
 
 /* ---------------- Khởi động bản online (Firebase) ---------------- */
 (async()=>{
@@ -792,7 +804,7 @@ function renderList(){
   const hd=(t,n)=>`<div class="lhd">${t}<span>${n}</span></div>`;
   $('#plist').innerHTML=(!real.length&&!mau.length?'<div class="empty">Không tìm thấy.</div>':'')
     +hd('Dự án của tôi',mine.length)+(mine.map(item).join('')||'<div class="hint" style="margin:2px 8px 6px">Chưa có – bấm <b>+ Tạo dự án</b>.</div>')
-    +hd('Dự án chung của tổ',team.length)+(team.map(item).join('')||'<div class="hint" style="margin:2px 8px 6px">Không có.</div>')
+    +hd('Dự án chung của phòng',team.length)+(team.map(item).join('')||'<div class="hint" style="margin:2px 8px 6px">Không có.</div>')
     +(mau.length?hd('Dự án mẫu',mau.length)+mau.map(item).join(''):'');
 }
 $('#q').addEventListener('input',renderList);
@@ -1150,7 +1162,7 @@ function tmRegex(files){
 
 // ---- AI Gemini (miễn phí)
 const GEM='https://generativelanguage.googleapis.com/v1beta/';
-// khoá AI dùng chung cả tổ (quản lý cài một lần) – lưu ở Du lieu tong ke/cau-hinh-ai.json; khoá riêng trên máy (nếu có) được ưu tiên
+// khoá AI dùng chung cả phòng (quản lý cài một lần) – lưu ở Du lieu tong ke/cau-hinh-ai.json; khoá riêng trên máy (nếu có) được ưu tiên
 const GEM_CFG=()=>DATA_ROOT+'/cau-hinh-ai.json';
 function gemTeam(){try{const e=fsCache.get(GEM_CFG());return e?JSON.parse(e.content||'{}'):{}}catch(e){return {}}}
 // khoá Gemini thật: AIza… hoặc dạng mới AQ.… (chuỗi dài, không dấu cách) – bỏ giá trị rác (VD trình duyệt tự điền mật khẩu vào ô khoá ở bản cũ)
@@ -1323,7 +1335,7 @@ async function renderTm(pane){
      <label>Mẫu thuyết minh</label><select id="tmMau">${(()=>{const all=tmAllMau();const fit=all.filter(m=>m.loai===tm.loai),other=all.filter(m=>m.loai!==tm.loai);
         const o=m=>`<option value="${esc(m.id)}" ${tm.mau===m.id?'selected':''}>[${esc(m.gd||'')}] ${esc(m.ten)}${m.kind==='duan'?' · dự án mẫu (AI)':''}</option>`;
         return `<optgroup label="Đúng loại: ${esc(TM_LOAI[tm.loai||'dz_tba'])}">${fit.map(o).join('')}</optgroup>${other.length?`<optgroup label="Loại khác">${other.map(o).join('')}</optgroup>`:''}`})()}</select>
-     <button id="tmMauAdd" title="Thêm file thuyết minh mẫu (dự án đã làm) dùng chung cho cả tổ">+ Thêm mẫu…</button>${(()=>{const m=tmLib().find(x=>x.id===tm.mau);return m&&(isAdmin()||m.by===me?.id)?'<button id="tmMauDel">Xoá mẫu</button>':''})()}
+     <button id="tmMauAdd" title="Thêm file thuyết minh mẫu (dự án đã làm) dùng chung cho cả phòng">+ Thêm mẫu…</button>${(()=>{const m=tmLib().find(x=>x.id===tm.mau);return m&&(isAdmin()||m.by===me?.id)?'<button id="tmMauDel">Xoá mẫu</button>':''})()}
      <span class="tmcount ${nMiss?'warn':''}" style="margin-left:auto">${nMiss?`Còn ${nMiss} mục trống`:'Đã đủ các mục'}</span>
      <button class="pri" id="tmExport">⤓ Xuất thuyết minh (Word)</button></div>
    <div id="tmProg"></div>
@@ -1344,7 +1356,7 @@ async function renderTm(pane){
   $p('#tmLoai').onchange=e=>{tm.loai=e.target.value;TMX.doc.loai=tm.loai;save();renderTm(pane)};
   $p('#tmMau').onchange=e=>{tm.mau=e.target.value;save();renderTm(pane)};
   $p('#tmMauAdd').onclick=()=>tmAddMauDialog(id=>{tm.mau=id;save();setTimeout(()=>renderTm(pane),600)});
-  const md=$p('#tmMauDel');if(md)md.onclick=async()=>{const m=tmLib().find(x=>x.id===tm.mau);if(!m||!confirm('Xoá mẫu “'+m.ten+'” khỏi thư viện của tổ?'))return;await tmLibDel(m.id);tm.mau=TM_MAU[0].id;save();setTimeout(()=>renderTm(pane),600)};
+  const md=$p('#tmMauDel');if(md)md.onclick=async()=>{const m=tmLib().find(x=>x.id===tm.mau);if(!m||!confirm('Xoá mẫu “'+m.ten+'” khỏi thư viện của phòng?'))return;await tmLibDel(m.id);tm.mau=TM_MAU[0].id;save();setTimeout(()=>renderTm(pane),600)};
   const W0=$p('.tmwrap');
   W0.addEventListener('input',e=>{const el=e.target;
     if(el.dataset.tf){const f=TM_BY[el.dataset.tf];tm.f[f.k]=el.dataset.list?el.value.split('\n').map(s=>s.trim()).filter(Boolean):el.value;el.closest('.tmf').classList.toggle('miss',tmEmpty(tmData()[f.k]));save()}
@@ -1406,7 +1418,7 @@ async function tmExport(){
   finally{prog('');if(btn)btn.disabled=false}
 }
 
-/* ---- Thư viện mẫu thuyết minh (dùng chung cả tổ, lưu trên Firebase) ---- */
+/* ---- Thư viện mẫu thuyết minh (dùng chung cả phòng, lưu trên Firebase) ---- */
 // mẫu loại "truong": file Word có {{trường}}/[[khối]]; loại "duan": thuyết minh hoàn chỉnh của một dự án đã làm → AI chuyển sang dự án mới
 const TM_GD=['BCNCKT','TKKT','TKBVTC','Khác'];
 const TM_LIB_PATH=()=>DATA_ROOT+'/mau-thuyet-minh.json';
@@ -1439,7 +1451,7 @@ function tmAddMauDialog(after){
   async bg=>{const f=bg.querySelector('#am_f').files[0];const ten=bg.querySelector('#am_ten').value.trim();
     if(!f){showErr(bg,'Chọn file .docx');return false} if(!ten){showErr(bg,'Đặt tên mẫu');return false}
     if(f.size>8e6){showErr(bg,'File lớn quá 8 MB – hãy bỏ bớt hình ảnh / bìa trước khi làm mẫu');return false}
-    try{const id=await tmLibAdd(f,{ten,loai:bg.querySelector('#am_loai').value,gd:bg.querySelector('#am_gd').value,kind:bg.querySelector('#am_kind').value});toast('Đã thêm mẫu “'+ten+'” – cả tổ dùng được');after&&after(id)}catch(e){showErr(bg,'Lỗi lưu mẫu: '+e.message);return false}
+    try{const id=await tmLibAdd(f,{ten,loai:bg.querySelector('#am_loai').value,gd:bg.querySelector('#am_gd').value,kind:bg.querySelector('#am_kind').value});toast('Đã thêm mẫu “'+ten+'” – cả phòng dùng được');after&&after(id)}catch(e){showErr(bg,'Lỗi lưu mẫu: '+e.message);return false}
   },'Lưu mẫu');
   bg.querySelector('#am_f').onchange=async e=>{const f=e.target.files[0];if(!f)return;if(!bg.querySelector('#am_ten').value)bg.querySelector('#am_ten').value=f.name.replace(/\.docx$/i,'');
     try{await loadScript('https://cdnjs.cloudflare.com/ajax/libs/jszip/3.10.1/jszip.min.js');const z=await JSZip.loadAsync(await f.arrayBuffer());const x=await z.file('word/document.xml').async('string');
@@ -1633,7 +1645,7 @@ async function twRender(){
   await twLoad(); if(appMode!=='tm')return; await twPairsEnsure();
   const M=TW.mau, D=TW.docs, sel=M.filter(x=>x.on!==false), PR=TW.pairs, nP=PR.filter(r=>r.a&&r.b&&r.on!==false).length;
   const kb=n=>n>1e6?(n/1e6).toFixed(1)+' MB':Math.round(n/1e3)+' kB';
-  $('#work').innerHTML=`<div class="ph"><div><h2>Tạo hồ sơ thuyết minh mới</h2><div class="meta">Đưa hồ sơ mẫu của một dự án đã làm + tài liệu dự án mới → AI viết các tập tương ứng cho dự án mới, ra một hồ sơ để cả tổ sửa online</div></div></div>
+  $('#work').innerHTML=`<div class="ph"><div><h2>Tạo hồ sơ thuyết minh mới</h2><div class="meta">Đưa hồ sơ mẫu của một dự án đã làm + tài liệu dự án mới → AI viết các tập tương ứng cho dự án mới, ra một hồ sơ để cả phòng sửa online</div></div></div>
   <div class="pane"><div class="tmwrap">
    <div class="tmstep"><h4>1. Hồ sơ mẫu <small>(thư mục các tập thuyết minh Word của một dự án đã làm cùng loại)</small></h4>
      ${M.length?`<div class="tmfiles">${M.map((f,i)=>`<label class="tmfile" style="display:flex;gap:8px;align-items:center;margin:0"><input type="checkbox" data-mon="${i}" ${f.on!==false?'checked':''} style="width:auto;flex:none"><b>${esc(f.path)}</b> <small>${kb(f.buf.byteLength)}${f.len?` · ${Math.round(f.len/1000)}k ký tự`:''}${f.from?` · từ hồ sơ ${esc(f.from)}`:''}</small>${f.len>800000?' <span style="color:var(--warn)">– quá dài (thường là phụ lục số liệu/khảo sát), nên bỏ tích</span>':''}</label>`).join('')}</div>
@@ -1745,19 +1757,19 @@ async function twRun(useAI){
   if(appMode==='tm'&&!TWV.id){await twRender();const e2=$('#tmProg');if(e2)e2.innerHTML=failed?em:(useAI&&TW.cost&&TW.hsId?`<div class="tmprog" style="background:#f0fdf4;border-color:#bbf7d0">💰 Lượt AI này: ${esc(TW.cost)}</div>`:'')}
 }
 
-// ---- khoá AI: dùng chung cả tổ
+// ---- khoá AI: dùng chung cả phòng
 function twAiBox(){const T=gemTeam(),own=gemOwn();
   const share=`<p class="hint">Chỗ dự án mới chưa có số liệu sẽ được <b>tô vàng</b> và tổng hợp ở bảng <b>"Danh mục số liệu cần cấp bổ sung"</b> cuối mỗi tập. Lưu ý: gói AI miễn phí của Google có thể dùng nội dung gửi lên để cải thiện dịch vụ – không gửi tài liệu mật.</p>`;
-  if(T.key&&(!own||!gemAdm()))return `<div class="tmrow"><span style="color:#15803d">✓ Đang dùng <b>khoá AI chung của tổ</b> <code title="4 ký tự cuối – so với cột Key trong aistudio.google.com/apikey của từng tài khoản Google">…${esc(String(T.key).slice(-4))}</code> – không cần nhập gì.</span><span class="hint">Lưu bởi ${esc(memberName(T.by)||'?')}${T.at?' lúc '+fmtTime(T.at):''}</span>${isAdmin()?'<button id="twKeyEdit">Đổi khoá chung…</button>':''}</div>`+twModelRow()+share;
-  if(own)return twModelRow()+`<div class="tmrow"><span>Đang dùng <b>khoá AI riêng</b> trên máy này <code>…${esc(own.slice(-4))}</code>.</span><button id="twKeyOwnDel">Bỏ khoá riêng${T.key?' – dùng khoá chung của tổ':''}</button>${isAdmin()?'<button id="twKeyEdit">Cài khoá chung cho tổ…</button>':''}</div>`+share;
-  return (isAdmin()?`<div class="warnbox" style="background:var(--acc2);color:var(--ink)"><b>Cài khoá AI dùng chung cho cả tổ</b> (làm một lần): vào <b>aistudio.google.com</b> → đăng nhập Google → <b>Get API key</b> → <b>Create API key</b> → chép khoá dán vào đây. Mọi thành viên sẽ dùng chung, không phải nhập lại.
+  if(T.key&&(!own||!gemAdm()))return `<div class="tmrow"><span style="color:#15803d">✓ Đang dùng <b>khoá AI chung của phòng</b> <code title="4 ký tự cuối – so với cột Key trong aistudio.google.com/apikey của từng tài khoản Google">…${esc(String(T.key).slice(-4))}</code> – không cần nhập gì.</span><span class="hint">Lưu bởi ${esc(memberName(T.by)||'?')}${T.at?' lúc '+fmtTime(T.at):''}</span>${isAdmin()?'<button id="twKeyEdit">Đổi khoá chung…</button>':''}</div>`+twModelRow()+share;
+  if(own)return twModelRow()+`<div class="tmrow"><span>Đang dùng <b>khoá AI riêng</b> trên máy này <code>…${esc(own.slice(-4))}</code>.</span><button id="twKeyOwnDel">Bỏ khoá riêng${T.key?' – dùng khoá chung của phòng':''}</button>${isAdmin()?'<button id="twKeyEdit">Cài khoá chung cho tổ…</button>':''}</div>`+share;
+  return (isAdmin()?`<div class="warnbox" style="background:var(--acc2);color:var(--ink)"><b>Cài khoá AI dùng chung cho cả phòng</b> (làm một lần): vào <b>aistudio.google.com</b> → đăng nhập Google → <b>Get API key</b> → <b>Create API key</b> → chép khoá dán vào đây. Mọi thành viên sẽ dùng chung, không phải nhập lại.
      <div class="tmrow" style="margin-top:8px"><input id="twKeyNew" type="password" autocomplete="new-password" name="gemini-team-key" placeholder="Dán khoá API (dạng AIza… hoặc AQ.…)" style="width:320px"><button class="pri" id="twKeySave">Lưu khoá chung</button></div></div>`
     :`<div class="warnbox">Tổ chưa có khoá AI dùng chung – nhờ <b>quản lý tổ</b> mở mục Thuyết minh để cài (một lần). Hoặc dán khoá riêng của bạn:
      <div class="tmrow" style="margin-top:8px"><input id="twKeyOwn" type="password" autocomplete="new-password" name="gemini-own-key" placeholder="Khoá lấy tại aistudio.google.com" style="width:320px"><button id="twKeyOwnSave">Dùng khoá này</button></div></div>`)+share}
 function twAiBind(W){
   const sv=W.querySelector('#twKeySave');if(sv)sv.onclick=async()=>{const k=W.querySelector('#twKeyNew').value.trim();if(!k){toast('Dán khoá trước');return}if(!GEM_KEY_RE.test(k)){toast('Khoá không đúng dạng (khoá Gemini là chuỗi dài, VD AIza… hoặc AQ.…) – kiểm tra lại');return}sv.disabled=true;
-    try{const m=await gemTeamSave(k);try{localStorage.removeItem('tk_gem_key');localStorage.removeItem('tk_gem_model')}catch(e){}toast('Đã lưu khoá chung cho cả tổ – mô hình '+m);twRender()}catch(e){toast('Khoá không hợp lệ: '+e.message);sv.disabled=false}};
-  const ed=W.querySelector('#twKeyEdit');if(ed)ed.onclick=()=>modal(`<h3>Khoá AI dùng chung cho cả tổ</h3><p class="hint">Dán khoá mới lấy tại aistudio.google.com → Get API key. Thành viên đã duyệt đều dùng được khoá này.</p><input id="k_n" type="password" autocomplete="new-password" placeholder="AIza… hoặc AQ.…">`,
+    try{const m=await gemTeamSave(k);try{localStorage.removeItem('tk_gem_key');localStorage.removeItem('tk_gem_model')}catch(e){}toast('Đã lưu khoá chung cho cả phòng – mô hình '+m);twRender()}catch(e){toast('Khoá không hợp lệ: '+e.message);sv.disabled=false}};
+  const ed=W.querySelector('#twKeyEdit');if(ed)ed.onclick=()=>modal(`<h3>Khoá AI dùng chung cho cả phòng</h3><p class="hint">Dán khoá mới lấy tại aistudio.google.com → Get API key. Thành viên đã duyệt đều dùng được khoá này.</p><input id="k_n" type="password" autocomplete="new-password" placeholder="AIza… hoặc AQ.…">`,
     async bg=>{const k=bg.querySelector('#k_n').value.trim();if(!GEM_KEY_RE.test(k)){showErr(bg,'Khoá không đúng dạng (VD AIza… hoặc AQ.…)');return false}try{const m=await gemTeamSave(k);toast('Đã đổi khoá chung – mô hình '+m);setTimeout(twRender,300)}catch(e){showErr(bg,'Khoá không hợp lệ: '+e.message);return false}},'Lưu');
   const os=W.querySelector('#twKeyOwnSave');if(os)os.onclick=async()=>{const k=W.querySelector('#twKeyOwn').value.trim();if(!GEM_KEY_RE.test(k)){toast('Khoá không đúng dạng (VD AIza… hoặc AQ.…)');return}os.disabled=true;
     try{const m=gemPickDefault(await gemModels(k));localStorage.setItem('tk_gem_key',k);localStorage.setItem('tk_gem_model',m);toast('Đã lưu khoá riêng trên máy này');twRender()}catch(e){toast('Khoá không hợp lệ: '+e.message);os.disabled=false}};
@@ -1771,13 +1783,13 @@ function twModelRow(){
   let list=[];try{list=JSON.parse(localStorage.getItem('tk_gem_models')||'[]')}catch(e){}{const dd=gemDead();list=list.filter(m=>!dd.includes(m))}list=list.filter(m=>!/banana|transcribe|tts|image|embed|live|audio|customtools|robotics|computer-use|veo|imagen|lyria/i.test(m));if(cur&&!list.includes(cur))list.unshift(cur);
   const rank=m=>(/pro/i.test(m)?0:/lite/i.test(m)?2:1)*1000-(parseFloat((m.match(/(\d+(?:\.\d+)?)/)||[0,0])[1])||0)*10+(/preview|exp/.test(m)?5:0);
   list=list.sort((a,b)=>rank(a)-rank(b));
-  return `<div class="tmrow"><label>Mô hình AI của tổ</label><select id="twModel" style="width:auto;max-width:520px">${list.map(m=>`<option value="${esc(m)}" ${m===cur?'selected':''}>${esc(m)}${gemDesc(m)?' – '+gemDesc(m):''}</option>`).join('')}</select>
-    <button id="twModelLoad" title="Tải danh sách mô hình khoá này dùng được">↻ Danh sách</button><span class="hint">Chạy song song ${gemConc()} phần/lần. Chỉ quản lý đổi được – cả tổ dùng theo.</span></div>
-    <div class="tmrow"><label style="display:flex;gap:8px;align-items:center;margin:0"><input type="checkbox" id="twEco" style="width:auto" ${twEco()?'checked':''}> <b>Chế độ tiết kiệm</b> (cả tổ)</label><span class="hint">chỉ gửi cho AI các đoạn có số liệu, địa danh, văn bản, đơn vị; đoạn văn chung giữ nguyên như mẫu – rẻ và nhanh hơn nhiều lần.</span></div>`}
+  return `<div class="tmrow"><label>Mô hình AI của phòng</label><select id="twModel" style="width:auto;max-width:520px">${list.map(m=>`<option value="${esc(m)}" ${m===cur?'selected':''}>${esc(m)}${gemDesc(m)?' – '+gemDesc(m):''}</option>`).join('')}</select>
+    <button id="twModelLoad" title="Tải danh sách mô hình khoá này dùng được">↻ Danh sách</button><span class="hint">Chạy song song ${gemConc()} phần/lần. Chỉ quản lý đổi được – cả phòng dùng theo.</span></div>
+    <div class="tmrow"><label style="display:flex;gap:8px;align-items:center;margin:0"><input type="checkbox" id="twEco" style="width:auto" ${twEco()?'checked':''}> <b>Chế độ tiết kiệm</b> (cả phòng)</label><span class="hint">chỉ gửi cho AI các đoạn có số liệu, địa danh, văn bản, đơn vị; đoạn văn chung giữ nguyên như mẫu – rẻ và nhanh hơn nhiều lần.</span></div>`}
 function twModelBind(W){
   if(!gemAdm())return;
   const inModal=!!W.querySelector('.modal');const rr=()=>{if(!inModal&&!TWV.id)setTimeout(twRender,400)};
-  const eco=W.querySelector('#twEco');if(eco)eco.onchange=async()=>{try{await gemTeamSet({eco:eco.checked});toast('Đã '+(eco.checked?'bật':'tắt')+' chế độ tiết kiệm cho cả tổ')}catch(e){toast('Lỗi: '+e.message)}};
+  const eco=W.querySelector('#twEco');if(eco)eco.onchange=async()=>{try{await gemTeamSet({eco:eco.checked});toast('Đã '+(eco.checked?'bật':'tắt')+' chế độ tiết kiệm cho cả phòng')}catch(e){toast('Lỗi: '+e.message)}};
   const sel=W.querySelector('#twModel');if(sel)sel.onchange=async()=>{if(TW.busy){toast('Đang chạy – đổi mô hình sau khi xong');return}try{localStorage.removeItem('tk_gem_model_pick');localStorage.setItem('tk_gem_model',sel.value);await gemTeamSet({model:sel.value});toast('Cả tổ sẽ dùng mô hình '+sel.value);rr()}catch(e){toast('Lỗi: '+e.message)}};
   const ld=W.querySelector('#twModelLoad');if(ld)ld.onclick=async()=>{ld.disabled=true;try{const list=await gemModels(gemKey());localStorage.setItem('tk_gem_models',JSON.stringify(list));toast(`Khoá này dùng được ${list.length} mô hình`);rr()}catch(e){toast('Lỗi: '+e.message)}ld.disabled=false};
   if(sel){let l=[];try{l=JSON.parse(localStorage.getItem('tk_gem_models')||'[]')}catch(e){}if(l.length<2&&gemKey()&&!TW.mlTried){TW.mlTried=1;gemModels(gemKey()).then(list=>{localStorage.setItem('tk_gem_models',JSON.stringify(list));if($('#twModel')&&!TW.busy&&!TWV.id)twRender()}).catch(()=>{})}}
@@ -1816,7 +1828,7 @@ function twRenderList(){
   const hd=(t,n)=>`<div class="lhd">${t}<span>${n}</span></div>`;
   $('#plist').innerHTML=(q&&!list.length?'<div class="empty">Không tìm thấy.</div>':'')
     +hd('Hồ sơ tôi được sửa',mine.length)+(mine.map(item).join('')||'<div class="hint" style="margin:2px 8px 6px">Chưa có – bấm <b>+ Tạo hồ sơ thuyết minh</b>.</div>')
-    +hd('Hồ sơ khác của tổ',team.length)+(team.map(item).join('')||'<div class="hint" style="margin:2px 8px 6px">Không có.</div>');
+    +hd('Hồ sơ khác của phòng',team.length)+(team.map(item).join('')||'<div class="hint" style="margin:2px 8px 6px">Không có.</div>');
 }
 function twHome(){twCloseView();twRenderList();twRender()}
 function twCloseView(){twFlush();if(TWV.unsub){TWV.unsub();TWV.unsub=null}Object.assign(TWV,{id:null,tid:null,d:null,pend:{}})}
@@ -1915,7 +1927,7 @@ async function twOpen(id,tid){
 function twHead(full){
   const h=twHs.get(TWV.id);if(!h)return;const can=twCan(h),own=twIsOwner(h);
   const head=`<div><h2>${esc(h.name)}</h2><div class="meta">Thuyết minh · người tạo: <b>${esc(memberName(ownerOf(h))||'?')}</b>${(h.nhanSu||[]).length?` · cùng sửa: ${h.nhanSu.map(x=>esc(memberName(x))).join(', ')}`:''} · cập nhật ${fmtTime(h.updatedAt)}</div></div>
-    <div class="act">${(h.od||{}).folder?`<a class="btnlike" href="${esc(h.od.folder)}" target="_blank" rel="noopener" style="text-decoration:none">📂 Mở thư mục OneDrive</a>`:''}${(h.gb||{}).folderUrl?`<a id="twBkLink" class="btnlike" href="${esc(h.gb.folderUrl)}" target="_blank" rel="noopener" style="text-decoration:none" title="Mở thư mục sao lưu trên Google Drive">📂</a>`:''}${can?'<button id="twAiHs" title="AI đọc tài liệu dự án mới và viết lại số liệu trong các tập">✨ AI cập nhật số liệu</button>':''}<button id="twDocs" title="Tài liệu dự án, tóm tắt dữ kiện AI dùng – bổ sung tài liệu mới">📎 Tài liệu dự án${(h.docs||[]).length?' ('+h.docs.length+')':''}</button><button id="twInfo" title="Tên dự án, bảng thay thế thông tin – áp dụng lại cho mọi tập">⚙ Thông tin dự án</button><button id="twBk" title="Sao lưu file Word các tập lên Google Drive của tổ (tự sao lưu 10 phút/lần khi có sửa)" ${can?'':'disabled'}>${twBkLabel(h)}</button><button id="twNs">👥 Nhân sự${(h.nhanSu||[]).length?' ('+h.nhanSu.length+')':''}</button>${can?'<button id="twAdd">+ Thêm tập từ quyển mẫu…</button>':''}<button id="twZipAll" class="pri">⤓ Tải cả hồ sơ (.zip)</button>${own?'<button id="twDel" class="danger">Xoá</button>':''}</div>`;
+    <div class="act">${(h.od||{}).folder?`<a class="btnlike" href="${esc(h.od.folder)}" target="_blank" rel="noopener" style="text-decoration:none">📂 Mở thư mục OneDrive</a>`:''}${(h.gb||{}).folderUrl?`<a id="twBkLink" class="btnlike" href="${esc(h.gb.folderUrl)}" target="_blank" rel="noopener" style="text-decoration:none" title="Mở thư mục sao lưu trên Google Drive">📂</a>`:''}${can?'<button id="twAiHs" title="AI đọc tài liệu dự án mới và viết lại số liệu trong các tập">✨ AI cập nhật số liệu</button>':''}<button id="twDocs" title="Tài liệu dự án, tóm tắt dữ kiện AI dùng – bổ sung tài liệu mới">📎 Tài liệu dự án${(h.docs||[]).length?' ('+h.docs.length+')':''}</button><button id="twInfo" title="Tên dự án, bảng thay thế thông tin – áp dụng lại cho mọi tập">⚙ Thông tin dự án</button><button id="twBk" title="Sao lưu file Word các tập lên Google Drive của phòng (tự sao lưu 10 phút/lần khi có sửa)" ${can?'':'disabled'}>${twBkLabel(h)}</button><button id="twNs">👥 Nhân sự${(h.nhanSu||[]).length?' ('+h.nhanSu.length+')':''}</button>${can?'<button id="twAdd">+ Thêm tập từ quyển mẫu…</button>':''}<button id="twZipAll" class="pri">⤓ Tải cả hồ sơ (.zip)</button>${own?'<button id="twDel" class="danger">Xoá</button>':''}</div>`;
   const tabs=(h.taps||[]).map(t=>`<button data-tt="${esc(t.tid)}" class="${t.tid===TWV.tid?'on':''}">${esc(t.name.replace(/\.docx$/i,''))}</button>`).join('');
   if(full||!$('#twTabs')){$('#work').innerHTML=`<div class="ph">${head}</div>${can?'':`<div class="warnbox" style="margin:0 20px 8px"><b>Chỉ xem</b> – hồ sơ của <b>${esc(memberName(ownerOf(h))||'người khác')}</b>. Muốn sửa cùng, nhờ chủ hồ sơ thêm bạn vào <b>Nhân sự</b>. Bạn vẫn tải Word được.</div>`}${(h.gd||{}).main?`<div class="warnbox" style="margin:0 20px 8px;background:#eff6ff;border-color:#bfdbfe;color:#1e3a8a">📄 Hồ sơ này <b>đang được sửa trên Google Docs</b> – bấm <b>📄 Mở Google Docs</b> trên thanh công cụ của từng tập. Bản trong phần mềm dưới đây là bản lúc đưa lên, chỉ để tham khảo. <b>⤓ Tải cả hồ sơ (.zip)</b> lấy bản mới nhất từ Google Docs.</div>`:''}${(h.od||{}).main?`<div class="warnbox" style="margin:0 20px 8px;background:#eff6ff;border-color:#bfdbfe;color:#1e3a8a">☁ Hồ sơ này <b>đang được sửa trên OneDrive / Word Online</b> – bản trong phần mềm chỉ để tham khảo. Bấm <b>☁ Mở bằng Word Online</b> trên thanh công cụ của từng tập, hoặc <b>📂 Mở thư mục OneDrive</b>.</div>`:''}<div class="tabs" id="twTabs">${tabs}</div><div class="pane" id="twEd"></div>`;
     $('#twTabs').onclick=e=>{const b=e.target.closest('[data-tt]');if(b)twOpenTap(b.dataset.tt)}}
@@ -2327,7 +2339,7 @@ function twReplaceAll(a,b,cs){
 }
 
 /* ================= SỬA BẰNG WORD ONLINE QUA ONEDRIVE (không cần đăng ký ứng dụng) ================= */
-// 1) ghi các tập vào thư mục OneDrive đang đồng bộ trên máy  2) chia sẻ trên OneDrive  3) dán link vào hồ sơ để cả tổ bấm mở
+// 1) ghi các tập vào thư mục OneDrive đang đồng bộ trên máy  2) chia sẻ trên OneDrive  3) dán link vào hồ sơ để cả phòng bấm mở
 const twOdOk=()=>typeof window.showDirectoryPicker==='function';
 async function twOdDir(pick){
   let d=await idbGet('tw:odDir');
@@ -2355,7 +2367,7 @@ function twOdDialog(h){
       <ol class="tmul" style="margin:0"><li>Mở <b>onedrive.live.com</b> (hoặc OneDrive công ty) → vào thư mục vừa tạo, hoặc trong File Explorer bấm chuột phải thư mục → <b>Share / Chia sẻ</b>.</li>
       <li>Chọn <b>Có thể chỉnh sửa (Can edit)</b>, nhập email các thành viên hoặc chọn <b>Bất kỳ ai có liên kết</b> → <b>Sao chép liên kết</b>.</li>
       <li>Mở một tập trên web → góc trên bấm <b>Chia sẻ → Sao chép liên kết</b> nếu muốn có link riêng từng tập.</li></ol></div>
-    <div class="tmstep" style="margin:8px 0"><h4>Bước 3 – Dán link vào hồ sơ để cả tổ bấm mở</h4>
+    <div class="tmstep" style="margin:8px 0"><h4>Bước 3 – Dán link vào hồ sơ để cả phòng bấm mở</h4>
       <label>Link thư mục hồ sơ trên OneDrive</label><input id="od_f" value="${esc(od.folder||'')}" placeholder="https://1drv.ms/… hoặc https://…sharepoint.com/…" ${can?'':'disabled'}>
       ${tapRows?`<table class="lk twpair" style="margin-top:8px"><thead><tr><th>Tập</th><th>Link Word Online</th></tr></thead><tbody>${tapRows}</tbody></table>`:''}
       <label style="display:flex;gap:8px;align-items:center;margin-top:8px"><input type="checkbox" id="od_main" style="width:auto" ${od.main?'checked':''} ${can?'':'disabled'}> Từ nay sửa trên OneDrive (bản trong phần mềm chỉ để tham khảo)</label></div>`,
@@ -2424,10 +2436,10 @@ function ggDialog(h){
       ${gd.folderUrl?`<p><a href="${esc(gd.folderUrl)}" target="_blank" rel="noopener">📂 Mở thư mục hồ sơ trên Google Drive</a></p>`:''}
       ${can?`<label style="display:flex;gap:8px;align-items:center;margin-top:8px"><input type="checkbox" id="gg_any" style="width:auto" checked> Ai có link đều sửa được (thành viên không cần đăng nhập Google)</label>
       <label style="display:flex;gap:8px;align-items:center"><input type="checkbox" id="gg_again" style="width:auto"> Đưa lại cả những tập đã có (tạo bản mới trên Drive)</label>
-      <div class="tmrow"><button class="pri" id="gg_push">⇪ Đưa ${Object.keys(gd.taps||{}).length?'các tập còn thiếu':'các tập'} lên Google Docs</button><span class="hint">Lần đầu sẽ hiện cửa sổ đăng nhập Google – chọn <b>mail chung</b> của tổ.</span></div><div id="gg_msg" class="hint"></div>`:''}</div>
+      <div class="tmrow"><button class="pri" id="gg_push">⇪ Đưa ${Object.keys(gd.taps||{}).length?'các tập còn thiếu':'các tập'} lên Google Docs</button><span class="hint">Lần đầu sẽ hiện cửa sổ đăng nhập Google – chọn <b>mail chung</b> của phòng.</span></div><div id="gg_msg" class="hint"></div>`:''}</div>
       <details style="margin-top:6px"><summary class="hint">Cài đặt Google (Client ID)</summary>${setup}</details>`:setup}`,async()=>{},'Đóng','');
   const sv=bg.querySelector('#gg_cidSave');if(sv)sv.onclick=async()=>{const v=bg.querySelector('#gg_cid').value.trim();if(!/\.apps\.googleusercontent\.com$/.test(v)){toast('Client ID phải có đuôi .apps.googleusercontent.com');return}
-    sv.disabled=true;try{await ggCfgSave(v);toast('Đã lưu Google Client ID cho cả tổ');bg.remove();setTimeout(()=>ggDialog(h),400)}catch(e){toast('Lỗi: '+e.message);sv.disabled=false}};
+    sv.disabled=true;try{await ggCfgSave(v);toast('Đã lưu Google Client ID cho cả phòng');bg.remove();setTimeout(()=>ggDialog(h),400)}catch(e){toast('Lỗi: '+e.message);sv.disabled=false}};
   const ps=bg.querySelector('#gg_push');if(ps)ps.onclick=async()=>{ps.disabled=true;const msg=t=>{const m=bg.querySelector('#gg_msg');if(m)m.innerHTML=t};
     try{await twFlush();const n=await ggPush(h,{anyone:bg.querySelector('#gg_any').checked,again:bg.querySelector('#gg_again').checked},t=>msg('⏳ '+esc(t)));
       toast(`Đã đưa ${n} tập lên Google Docs`);bg.remove();twOpen(h.id,TWV.tid);setTimeout(()=>ggDialog(h),300)}
@@ -2470,7 +2482,7 @@ setInterval(()=>{if(appMode!=='tm'||!TWV.id||!TWV.bkDirty||!ggTokOk()||!ggCfg().
 function ggSetupDialog(){
   const origin=location.origin,cid=ggCfg().clientId;
   const bg=modal(`<h3>☁ Cài sao lưu Google Drive (một lần, quản lý tổ)</h3>
-    <p class="hint">Các tập vẫn sửa trong phần mềm; bản Word được tự sao lưu vào Google Drive của <b>mail chung</b> của tổ.</p>
+    <p class="hint">Các tập vẫn sửa trong phần mềm; bản Word được tự sao lưu vào Google Drive của <b>mail chung</b> của phòng.</p>
     <ol class="tmul" style="margin:0;font-size:13px">
       <li>Đăng nhập mail chung, vào <b>console.cloud.google.com</b> → <b>Select a project → New project</b> (VD <i>tong-ke</i>) → Create.</li>
       <li>Tìm <b>Google Drive API</b> → <b>Enable</b>.</li>
@@ -2749,7 +2761,7 @@ function projectForm(p){
     ${!p?`<label>Bắt đầu từ dự án mẫu</label><select id="f_mau"><option value="">(dự án trống)</option>${projects.filter(x=>x.isMau).map(x=>`<option value="${esc(x.id)}">${esc(x.name)}</option>`).join('')}</select>
       <div id="f_maubox" style="display:none;margin-top:6px"><label style="display:flex;gap:6px;align-items:center;color:var(--ink);margin:4px 0"><input type="checkbox" id="f_mtb" checked style="width:auto"> <span>Chép danh sách <b>Thiết bị dự án</b></span></label>
       <label style="display:flex;gap:6px;align-items:center;color:var(--ink);margin:4px 0"><input type="checkbox" id="f_mrows" style="width:auto"> <span>Chép cả <b>bảng kê</b> (vị trí, mã, số lượng) để sửa tiếp</span></label></div>`:''}
-    ${isAdmin()?`<label style="display:flex;gap:6px;align-items:center;color:var(--ink);margin-top:10px"><input type="checkbox" id="f_ismau" ${p?.isMau?'checked':''} style="width:auto"> <span>Dùng làm <b>dự án mẫu</b> cho cả tổ</span></label>`:''}`,
+    ${isAdmin()?`<label style="display:flex;gap:6px;align-items:center;color:var(--ink);margin-top:10px"><input type="checkbox" id="f_ismau" ${p?.isMau?'checked':''} style="width:auto"> <span>Dùng làm <b>dự án mẫu</b> cho cả phòng</span></label>`:''}`,
   async bg=>{
     const name=bg.querySelector('#f_name').value.trim(); if(!name){showErr(bg,'Nhập tên dự án.');return false}
     if(!dirH){showErr(bg,'Chưa kết nối thư mục dữ liệu.');return false}
@@ -3314,7 +3326,7 @@ function bindTbBtns(pane,usedNotListed){
 let catTimer=null;
 function renderCat(pane){
   const items=catalog||[]; const ro=true?'':'disabled';
-  pane.innerHTML=`<p class="hint">Danh mục chung cho mọi dự án của tổ – mỗi dự án chọn ra các loại mình dùng ở tab <b>Thiết bị dự án</b>. Mã hiệu không được trùng. Hao hụt nhập theo % (VD 1,02).</p>
+  pane.innerHTML=`<p class="hint">Danh mục chung cho mọi dự án của phòng – mỗi dự án chọn ra các loại mình dùng ở tab <b>Thiết bị dự án</b>. Mã hiệu không được trùng. Hao hụt nhập theo % (VD 1,02).</p>
   <table class="cat" style="min-width:820px"><thead><tr><th style="width:190px">Nhóm</th><th style="width:130px">Mã hiệu</th><th>Tên vật liệu</th><th style="width:80px">Đơn vị</th><th style="width:90px">Hao hụt %</th><th style="width:40px"></th></tr></thead>
   <tbody>${items.map((c,i)=>{const dup=c.ma&&items.findIndex(x=>x.ma===c.ma)!==i;return `<tr>
     <td><select ${ro} data-ci="${i}" data-k="nhom">${GROUPS.map(([g,n])=>`<option value="${g}" ${c.nhom===g?'selected':''}>${esc(n)}</option>`).join('')}</select></td>
