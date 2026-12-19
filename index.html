@@ -569,7 +569,7 @@ function showSignIn(msg){
     try{await fbAuth.sendPasswordResetEmail(em);$('#li_err').innerHTML='<div class="warnbox" style="background:var(--acc2);color:var(--acc)">Đã gửi email đặt lại mật khẩu – kiểm tra hộp thư (cả mục Spam).</div>'}catch(er){$('#li_err').innerHTML=`<div class="warnbox">${esc(fbErr(er))}</div>`}};
 }
 function showRegister(){
-  centerCard(`<h2 style="font-size:18px;margin:0 0 4px">Đăng ký tài khoản</h2><p class="hint">Sau khi đăng ký, quản lý tổ duyệt thì bạn mới vào làm việc được.</p>
+  centerCard(`<h2 style="font-size:18px;margin:0 0 4px">Đăng ký tài khoản</h2><p class="hint">Sau khi đăng ký, quản lý phòng duyệt thì bạn mới vào làm việc được.</p>
     <input id="rg_ten" placeholder="Họ và tên" style="${inpCss}"><select id="rg_bp" style="${inpCss}">${boPhanOpts('','— Bộ phận công tác (bắt buộc) —')}</select><input id="rg_em" type="email" placeholder="Email" style="${inpCss}" autocomplete="username">
     <input id="rg_pw" type="password" placeholder="Mật khẩu (ít nhất 6 ký tự)" style="${inpCss}" autocomplete="new-password"><input id="rg_pw2" type="password" placeholder="Nhập lại mật khẩu" style="${inpCss}" autocomplete="new-password">
     <div id="rg_err"></div><p style="margin:10px 0"><button class="pri" id="rg_ok" style="width:100%">Đăng ký</button></p>
@@ -612,8 +612,8 @@ async function onAuth(u){
   me={id:u.uid,...d}; myName=d.ten; renderUserBar();
   if(!me.boPhan){const bp=await askBoPhan();if(bp){try{await fdb.collection('users').doc(u.uid).update({boPhan:bp});me.boPhan=bp}catch(e){toast(fbErr(e))}}}
   if(d.trangThai!=='duyet'){lockUi(true);
-    centerCard(d.trangThai==='cho'?`<h2 style="font-size:17px;margin:0 0 6px">Đang chờ duyệt</h2><p class="hint">Tài khoản <b>${esc(u.email)}</b> đã đăng ký. Hãy báo quản lý tổ duyệt, sau đó bấm “Kiểm tra lại”.</p><p><button class="pri" id="rc">Kiểm tra lại</button> <button id="lo2">Đăng xuất</button></p>`
-      :`<h2 style="font-size:17px">Tài khoản đã bị khoá</h2><p class="hint">Liên hệ quản lý tổ.</p><p><button id="lo2">Đăng xuất</button></p>`);
+    centerCard(d.trangThai==='cho'?`<h2 style="font-size:17px;margin:0 0 6px">Đang chờ duyệt</h2><p class="hint">Tài khoản <b>${esc(u.email)}</b> đã đăng ký. Hãy báo quản lý phòng duyệt, sau đó bấm “Kiểm tra lại”.</p><p><button class="pri" id="rc">Kiểm tra lại</button> <button id="lo2">Đăng xuất</button></p>`
+      :`<h2 style="font-size:17px">Tài khoản đã bị khoá</h2><p class="hint">Liên hệ quản lý phòng.</p><p><button id="lo2">Đăng xuất</button></p>`);
     const rc=$('#rc'); if(rc) rc.onclick=()=>onAuth(fbAuth.currentUser); $('#lo2').onclick=()=>fbAuth.signOut(); setStatus('Chờ duyệt');return}
   try{await startFilesListener()}catch(e){centerCard(`<p class="warnbox">Không tải được dữ liệu: ${esc(fbErr(e))}</p>`);return}
   watchUsers();
@@ -629,16 +629,24 @@ function changePin(){if(!fbUser)return;fbAuth.sendPasswordResetEmail(fbUser.emai
 async function setUser(id,patch){try{await fdb.collection('users').doc(id).update(patch)}catch(e){toast(fbErr(e))}}
 function manageMembers(){
   if(!isAdmin()) return;
-  const bg=modal(`<h3>Thành viên tổ</h3><p class="hint">Thành viên tự đăng ký bằng email + mật khẩu trên trang và khai bộ phận công tác. Bạn duyệt, sửa bộ phận ở đây; người bị khoá không vào được.</p><div id="mlist"></div>`,()=>{window._renderMembers=null},'Xong',null);
+  const bg=modal(`<h3>Thành viên</h3><p class="hint">Thành viên tự đăng ký bằng email + mật khẩu trên trang và khai bộ phận công tác. Bạn duyệt, sửa bộ phận ở đây (đổi bộ phận thì người đó chuyển sang nhóm tương ứng); người bị khoá không vào được.</p><div id="mlist"></div>`,()=>{window._renderMembers=null},'Xong',null);
   bg.querySelector('.modal').style.width='min(900px,96vw)';
   const ord={cho:0,duyet:1,khoa:2};
   window._renderMembers=()=>{const box=bg.querySelector('#mlist');if(!box)return;
-    box.innerHTML=`<table class="lk" style="width:100%"><thead><tr><th>Họ tên</th><th>Bộ phận</th><th>Email</th><th>Trạng thái</th><th>Vai trò</th><th>Dự án</th><th></th></tr></thead><tbody>${members.slice().sort((a,b)=>(ord[a.trangThai]??3)-(ord[b.trangThai]??3)||a.ten.localeCompare(b.ten,'vi')).map(m=>`<tr>
+    const row=m=>`<tr>
       <td>${esc(m.ten)}${m.id===me.id?' (bạn)':''}</td><td><select data-bp="${esc(m.id)}" style="width:auto">${boPhanOpts(m.boPhan||'','(chưa khai)')}</select></td><td>${esc(m.email||'')}</td>
       <td>${m.trangThai==='cho'?'<b style="color:#c2410c">Chờ duyệt</b>':m.trangThai==='khoa'?'<span style="color:var(--mute)">Đã khoá</span>':'<span style="color:#15803d">Đang dùng</span>'}</td>
-      <td><select data-role="${esc(m.id)}" ${m.id===me.id?'disabled':''}><option value="thanhvien" ${m.vaiTro!=='quanly'?'selected':''}>Thành viên</option><option value="quanly" ${m.vaiTro==='quanly'?'selected':''}>Quản lý</option></select></td>
+      <td><select data-role="${esc(m.id)}" style="width:auto;min-width:112px" ${m.id===me.id?'disabled':''}><option value="thanhvien" ${m.vaiTro!=='quanly'?'selected':''}>Thành viên</option><option value="quanly" ${m.vaiTro==='quanly'?'selected':''}>Quản lý</option></select></td>
       <td>${projects.filter(p=>!p.isMau&&editorsOf(p).includes(m.id)).length||''}</td>
-      <td style="white-space:nowrap">${m.id===me.id?'':m.trangThai==='cho'?`<button class="pri" data-ok="${esc(m.id)}">Duyệt</button> <button class="ghost" data-lock="${esc(m.id)}">Từ chối</button>`:m.trangThai==='khoa'?`<button class="ghost" data-ok="${esc(m.id)}">Mở khoá</button>`:`<button class="ghost" data-lock="${esc(m.id)}">Khoá</button>`}</td></tr>`).join('')}</tbody></table>`};
+      <td style="white-space:nowrap">${m.id===me.id?'':m.trangThai==='cho'?`<button class="pri" data-ok="${esc(m.id)}">Duyệt</button> <button class="ghost" data-lock="${esc(m.id)}">Từ chối</button>`:m.trangThai==='khoa'?`<button class="ghost" data-ok="${esc(m.id)}">Mở khoá</button>`:`<button class="ghost" data-lock="${esc(m.id)}">Khoá</button>`}</td></tr>`;
+    const srt=l=>l.slice().sort((a,b)=>(ord[a.trangThai]??3)-(ord[b.trangThai]??3)||a.ten.localeCompare(b.ten,'vi'));
+    const cho=members.filter(m=>m.trangThai==='cho'),rest=members.filter(m=>m.trangThai!=='cho');
+    const grp=[...BO_PHAN,''].map(b=>[b,srt(rest.filter(m=>(BO_PHAN.includes(m.boPhan)?m.boPhan:'')===b))]).filter(([,l])=>l.length);
+    const hd=(t,l,c)=>`<tr><td colspan="7" style="background:${c||'var(--soft,#f1f5f9)'};font-weight:700;padding-top:10px">${t} <span style="font-weight:400;color:var(--mute)">· ${l.length} người${l.filter(m=>m.trangThai==='khoa').length?`, ${l.filter(m=>m.trangThai==='khoa').length} đã khoá`:''}</span></td></tr>`;
+    box.innerHTML=`<div class="hint" style="margin:0 0 6px">Tổng ${members.filter(m=>m.trangThai==='duyet').length} người đang dùng${cho.length?` · <b style="color:#c2410c">${cho.length} chờ duyệt</b>`:''} · ${grp.map(([b,l])=>`${esc(b||'Chưa khai bộ phận')}: ${l.filter(m=>m.trangThai==='duyet').length}`).join(' · ')}</div>
+      <table class="lk" style="width:100%"><thead><tr><th>Họ tên</th><th>Bộ phận</th><th>Email</th><th>Trạng thái</th><th>Vai trò</th><th>Dự án</th><th></th></tr></thead><tbody>
+      ${cho.length?hd('⏳ Chờ duyệt',cho,'#fff7ed')+srt(cho).map(row).join(''):''}
+      ${grp.map(([b,l])=>hd(esc(b||'Chưa khai bộ phận'),l)+l.map(row).join('')).join('')}</tbody></table>`};
   window._renderMembers();
   const box=bg.querySelector('#mlist');
   box.addEventListener('change',e=>{if(e.target.dataset.role)setUser(e.target.dataset.role,{vaiTro:e.target.value});if(e.target.dataset.bp&&e.target.value)setUser(e.target.dataset.bp,{boPhan:e.target.value})});
@@ -652,7 +660,7 @@ function staffDialog(obj,after){
   const act=members.filter(m=>m.trangThai==='duyet'&&m.id!==own);
   const groups=[...BO_PHAN,''].map(b=>[b,act.filter(m=>(m.boPhan||'')===b).sort((x,y)=>x.ten.localeCompare(y.ten,'vi'))]).filter(([,l])=>l.length);
   const bg=modal(`<h3>Nhân sự dự án</h3>
-    <p class="hint">Người tạo: <b>${esc(memberName(own)||memberName(P.createdBy)||'?')}</b>${P.phuTrach&&memberIdOf(P.phuTrach)!==own?` · phụ trách: <b>${esc(memberName(P.phuTrach))}</b>`:''}. ${can?'Tích chọn các thành viên cùng tham gia – họ được <b>chỉnh sửa</b> dự án này (không được xoá dự án, không được đổi nhân sự).':'Chỉ người tạo dự án hoặc quản lý tổ được thay đổi nhân sự.'}</p>
+    <p class="hint">Người tạo: <b>${esc(memberName(own)||memberName(P.createdBy)||'?')}</b>${P.phuTrach&&memberIdOf(P.phuTrach)!==own?` · phụ trách: <b>${esc(memberName(P.phuTrach))}</b>`:''}. ${can?'Tích chọn các thành viên cùng tham gia – họ được <b>chỉnh sửa</b> dự án này (không được xoá dự án, không được đổi nhân sự).':'Chỉ người tạo dự án hoặc quản lý phòng được thay đổi nhân sự.'}</p>
     <input id="ns_q" placeholder="Tìm tên…" style="margin-bottom:8px">
     <div id="ns_list" style="max-height:52vh;overflow:auto;border:1px solid var(--line);border-radius:6px;padding:4px 10px">${groups.map(([b,l])=>`<div class="nsg"><div class="lhd" style="margin:8px 0 4px">${esc(b||'Chưa khai bộ phận')}<span>${l.length}</span></div>
       ${l.map(m=>`<label class="nsi" data-n="${esc((m.ten||'').toLowerCase())}" style="display:flex;gap:8px;align-items:center;padding:3px 0;color:var(--ink);margin:0"><input type="checkbox" value="${esc(m.id)}" ${sel.has(m.id)?'checked':''} ${can?'':'disabled'} style="width:auto;flex:none"> <span>${esc(m.ten)}</span> <small style="color:var(--mute)">${esc(m.email||'')}</small></label>`).join('')}</div>`).join('')||'<div class="empty">Chưa có thành viên nào khác được duyệt.</div>'}</div>
@@ -701,7 +709,7 @@ function renderDash(){
   const byTT=TRANG_THAI.map(t=>[t,real.filter(p=>(p.trangThai||'Đang làm')===t).length]);
   const today=new Date().toISOString().slice(0,10);
   $('#work').innerHTML=`<div class="ph"><div><h2>Theo dõi dự án của phòng</h2><div class="meta">${real.length} dự án · ${members.filter(m=>m.trangThai==='duyet').length} thành viên${isAdmin()?' · bạn là quản lý':''}</div></div>
-    <div class="act">${isAdmin()?`<button id="dMem">Thành viên tổ…${members.filter(m=>m.trangThai==='cho').length?` <b style="color:#c2410c">(${members.filter(m=>m.trangThai==='cho').length} chờ duyệt)</b>`:''}</button><button id="dImp">Nhập dữ liệu cũ…</button><button id="dBak">⤓ Sao lưu toàn bộ</button>`:''}</div></div>
+    <div class="act">${isAdmin()?`<button id="dMem">Thành viên…${members.filter(m=>m.trangThai==='cho').length?` <b style="color:#c2410c">(${members.filter(m=>m.trangThai==='cho').length} chờ duyệt)</b>`:''}</button><button id="dImp">Nhập dữ liệu cũ…</button><button id="dBak">⤓ Sao lưu toàn bộ</button>`:''}</div></div>
   <div class="pane">
     <div class="kpis">${byTT.map(([t,n])=>`<div class="kpi" style="cursor:pointer;${f.tt===t?'outline:2px solid var(--acc)':''}" data-tt="${esc(t)}"><span>${esc(t)}</span><b style="color:${TT_COLOR[t]}">${n}</b></div>`).join('')}</div>
     <div style="display:flex;gap:8px;align-items:center;margin-bottom:10px;flex-wrap:wrap">
@@ -747,7 +755,7 @@ document.getElementById('aboutLink').onclick=e=>{e.preventDefault();modal(`<h3>G
 /* ---------------- Khởi động bản online (Firebase) ---------------- */
 (async()=>{
   lockUi(true);
-  if(!FIREBASE_CONFIG.apiKey){setStatus('Chưa cấu hình',true);centerCard(`<h2 style="font-size:17px;margin:0 0 8px">Chưa cấu hình Firebase</h2><p class="hint">Quản lý tổ cần dán cấu hình Firebase (apiKey, projectId…) vào phần FIREBASE_CONFIG ở đầu file rồi đăng lại trang.</p>`);return}
+  if(!FIREBASE_CONFIG.apiKey){setStatus('Chưa cấu hình',true);centerCard(`<h2 style="font-size:17px;margin:0 0 8px">Chưa cấu hình Firebase</h2><p class="hint">Quản lý phòng cần dán cấu hình Firebase (apiKey, projectId…) vào phần FIREBASE_CONFIG ở đầu file rồi đăng lại trang.</p>`);return}
   if(typeof firebase==='undefined'){setStatus('Lỗi tải',true);centerCard('<p class="warnbox">Không tải được thư viện Firebase – kiểm tra kết nối mạng rồi tải lại trang.</p>');return}
   fbApp=firebase.initializeApp(FIREBASE_CONFIG); fbAuth=firebase.auth(); fdb=firebase.firestore(); try{fbAuth.languageCode='vi'}catch(e){}
   setStatus('Đang kết nối…');
@@ -1460,7 +1468,7 @@ function tmAddMauDialog(after){
 
 /* ---- Chuyển thuyết minh dự án cũ → dự án mới (AI viết lại từng đoạn) ---- */
 async function gemCall(parts,onMsg,tries=6){
-  const key=gemKey(); if(!key)throw new Error('Chưa có khoá AI – nhờ quản lý tổ cài khoá dùng chung (mục Thuyết minh → bước 3).');
+  const key=gemKey(); if(!key)throw new Error('Chưa có khoá AI – nhờ quản lý phòng cài khoá dùng chung (mục Thuyết minh → bước 3).');
   let model=gemModel(); if(!model){model=gemPickDefault(await gemModels(key));if(!model)throw new Error('Khoá AI không dùng được mô hình nào');try{localStorage.setItem('tk_gem_model',model)}catch(e){}}
   let lastTO=false;
   for(let t=0;t<tries;t++){
@@ -1751,7 +1759,7 @@ async function twRun(useAI){
     try{localStorage.setItem('tw_hsId',TW.hsId||'')}catch(e){}
     const ok=TW.out.filter(o=>o.tid).length; toast(ok?`Đã tạo xong ${ok} tập – mở hồ sơ để sửa online hoặc tải về`:'Không tạo được tập nào');
     if(useAI)TW.cost=gemUseText();
-  }catch(err){let msg=err.message;if(/API key not valid|API_KEY_INVALID|permission|403/i.test(msg))msg='Khoá AI không hợp lệ ('+msg+'). '+(gemOwn()?'Bấm “Bỏ khoá riêng” rồi dán lại khoá đúng (dạng AIza… hoặc AQ.…).':'Quản lý tổ bấm “Đổi khoá chung…” và dán lại khoá đúng (dạng AIza… hoặc AQ.…).');
+  }catch(err){let msg=err.message;if(/API key not valid|API_KEY_INVALID|permission|403/i.test(msg))msg='Khoá AI không hợp lệ ('+msg+'). '+(gemOwn()?'Bấm “Bỏ khoá riêng” rồi dán lại khoá đúng (dạng AIza… hoặc AQ.…).':'Quản lý phòng bấm “Đổi khoá chung…” và dán lại khoá đúng (dạng AIza… hoặc AQ.…).');
     toast('Lỗi: '+msg);const el=$('#tmProg');if(el)el.innerHTML=`<div class="warnbox">${esc(msg)}</div>`}
   TW.busy=false; const failed=!!$('#tmProg .warnbox');const em=failed?$('#tmProg').innerHTML:'';
   if(appMode==='tm'&&!TWV.id){await twRender();const e2=$('#tmProg');if(e2)e2.innerHTML=failed?em:(useAI&&TW.cost&&TW.hsId?`<div class="tmprog" style="background:#f0fdf4;border-color:#bbf7d0">💰 Lượt AI này: ${esc(TW.cost)}</div>`:'')}
@@ -1764,7 +1772,7 @@ function twAiBox(){const T=gemTeam(),own=gemOwn();
   if(own)return twModelRow()+`<div class="tmrow"><span>Đang dùng <b>khoá AI riêng</b> trên máy này <code>…${esc(own.slice(-4))}</code>.</span><button id="twKeyOwnDel">Bỏ khoá riêng${T.key?' – dùng khoá chung của phòng':''}</button>${isAdmin()?'<button id="twKeyEdit">Cài khoá chung cho tổ…</button>':''}</div>`+share;
   return (isAdmin()?`<div class="warnbox" style="background:var(--acc2);color:var(--ink)"><b>Cài khoá AI dùng chung cho cả phòng</b> (làm một lần): vào <b>aistudio.google.com</b> → đăng nhập Google → <b>Get API key</b> → <b>Create API key</b> → chép khoá dán vào đây. Mọi thành viên sẽ dùng chung, không phải nhập lại.
      <div class="tmrow" style="margin-top:8px"><input id="twKeyNew" type="password" autocomplete="new-password" name="gemini-team-key" placeholder="Dán khoá API (dạng AIza… hoặc AQ.…)" style="width:320px"><button class="pri" id="twKeySave">Lưu khoá chung</button></div></div>`
-    :`<div class="warnbox">Tổ chưa có khoá AI dùng chung – nhờ <b>quản lý tổ</b> mở mục Thuyết minh để cài (một lần). Hoặc dán khoá riêng của bạn:
+    :`<div class="warnbox">Tổ chưa có khoá AI dùng chung – nhờ <b>quản lý phòng</b> mở mục Thuyết minh để cài (một lần). Hoặc dán khoá riêng của bạn:
      <div class="tmrow" style="margin-top:8px"><input id="twKeyOwn" type="password" autocomplete="new-password" name="gemini-own-key" placeholder="Khoá lấy tại aistudio.google.com" style="width:320px"><button id="twKeyOwnSave">Dùng khoá này</button></div></div>`)+share}
 function twAiBind(W){
   const sv=W.querySelector('#twKeySave');if(sv)sv.onclick=async()=>{const k=W.querySelector('#twKeyNew').value.trim();if(!k){toast('Dán khoá trước');return}if(!GEM_KEY_RE.test(k)){toast('Khoá không đúng dạng (khoá Gemini là chuỗi dài, VD AIza… hoặc AQ.…) – kiểm tra lại');return}sv.disabled=true;
@@ -1790,7 +1798,7 @@ function twModelBind(W){
   if(!gemAdm())return;
   const inModal=!!W.querySelector('.modal');const rr=()=>{if(!inModal&&!TWV.id)setTimeout(twRender,400)};
   const eco=W.querySelector('#twEco');if(eco)eco.onchange=async()=>{try{await gemTeamSet({eco:eco.checked});toast('Đã '+(eco.checked?'bật':'tắt')+' chế độ tiết kiệm cho cả phòng')}catch(e){toast('Lỗi: '+e.message)}};
-  const sel=W.querySelector('#twModel');if(sel)sel.onchange=async()=>{if(TW.busy){toast('Đang chạy – đổi mô hình sau khi xong');return}try{localStorage.removeItem('tk_gem_model_pick');localStorage.setItem('tk_gem_model',sel.value);await gemTeamSet({model:sel.value});toast('Cả tổ sẽ dùng mô hình '+sel.value);rr()}catch(e){toast('Lỗi: '+e.message)}};
+  const sel=W.querySelector('#twModel');if(sel)sel.onchange=async()=>{if(TW.busy){toast('Đang chạy – đổi mô hình sau khi xong');return}try{localStorage.removeItem('tk_gem_model_pick');localStorage.setItem('tk_gem_model',sel.value);await gemTeamSet({model:sel.value});toast('Cả phòng sẽ dùng mô hình '+sel.value);rr()}catch(e){toast('Lỗi: '+e.message)}};
   const ld=W.querySelector('#twModelLoad');if(ld)ld.onclick=async()=>{ld.disabled=true;try{const list=await gemModels(gemKey());localStorage.setItem('tk_gem_models',JSON.stringify(list));toast(`Khoá này dùng được ${list.length} mô hình`);rr()}catch(e){toast('Lỗi: '+e.message)}ld.disabled=false};
   if(sel){let l=[];try{l=JSON.parse(localStorage.getItem('tk_gem_models')||'[]')}catch(e){}if(l.length<2&&gemKey()&&!TW.mlTried){TW.mlTried=1;gemModels(gemKey()).then(list=>{localStorage.setItem('tk_gem_models',JSON.stringify(list));if($('#twModel')&&!TW.busy&&!TWV.id)twRender()}).catch(()=>{})}}
 }
@@ -2381,7 +2389,7 @@ function twOdDialog(h){
     catch(e){if(e.name!=='AbortError')msg(`<span style="color:var(--warn)">${esc(e.message)}</span>`)}go.disabled=false};
 }
 
-/* ================= SỬA BẰNG GOOGLE DOCS (Drive của mail chung tổ) ================= */
+/* ================= SỬA BẰNG GOOGLE DOCS (Drive của mail chung phòng) ================= */
 // Quản lý dán Client ID (Google Cloud, miễn phí) một lần → lưu Du lieu tong ke/cau-hinh-google.json
 // Phần mềm đăng nhập Google (mail chung), đưa từng tập lên Drive dạng Google Docs, lưu link vào hồ sơ
 const GG_CFG=()=>DATA_ROOT+'/cau-hinh-google.json';
@@ -2422,14 +2430,14 @@ async function ggZip(h){const gd=h.gd||{};toast('Đang tải các tập từ Goo
 function ggDialog(h){
   const cid=ggCfg().clientId,can=twCan(h),gd=h.gd||{},taps=h.taps||[];
   const origin=location.origin;
-  const setup=`<div class="tmstep" style="margin:8px 0"><h4>Cài đặt một lần (quản lý tổ, dùng mail chung)</h4>
+  const setup=`<div class="tmstep" style="margin:8px 0"><h4>Cài đặt một lần (quản lý phòng, dùng mail chung)</h4>
     <ol class="tmul" style="margin:0;font-size:13px">
       <li>Đăng nhập mail chung, vào <b>console.cloud.google.com</b> → góc trên chọn <b>Select a project → New project</b>, đặt tên VD <i>tong-ke</i> → Create.</li>
       <li>Tìm <b>Google Drive API</b> → <b>Enable</b>.</li>
       <li>Vào <b>APIs &amp; Services → OAuth consent screen</b> (hoặc <b>Google Auth Platform</b>) → Get started: tên ứng dụng <i>Tong ke duong day</i>, email hỗ trợ = mail chung, Audience <b>External</b> → Create. Mục <b>Audience → Test users</b> thêm mail chung (và mail ai cần đăng nhập).</li>
       <li><b>Clients → Create client</b> (hoặc Credentials → Create credentials → OAuth client ID): loại <b>Web application</b>; <b>Authorized JavaScript origins</b> thêm: <code>${esc(origin)}</code> → Create.</li>
       <li>Chép <b>Client ID</b> (dạng <code>…apps.googleusercontent.com</code>) dán vào ô dưới → Lưu.</li></ol>
-    ${isAdmin()?`<div class="tmrow" style="margin-top:8px"><input id="gg_cid" value="${esc(cid||'')}" placeholder="xxxx.apps.googleusercontent.com" style="flex:1"><button id="gg_cidSave" class="pri">Lưu Client ID</button></div>`:'<p class="warnbox">Nhờ <b>quản lý tổ</b> làm bước cài đặt này.</p>'}</div>`;
+    ${isAdmin()?`<div class="tmrow" style="margin-top:8px"><input id="gg_cid" value="${esc(cid||'')}" placeholder="xxxx.apps.googleusercontent.com" style="flex:1"><button id="gg_cidSave" class="pri">Lưu Client ID</button></div>`:'<p class="warnbox">Nhờ <b>quản lý phòng</b> làm bước cài đặt này.</p>'}</div>`;
   const list=taps.map(t=>{const g=(gd.taps||{})[t.tid];return `<tr><td>${esc(t.name)}</td><td>${g?`<a href="${esc(g.url)}" target="_blank" rel="noopener">✎ Mở Google Docs</a> · <a href="${ggDocx(g.id)}" target="_blank" rel="noopener">⤓ Word</a>`:'<span class="hint">chưa đưa lên</span>'}</td></tr>`}).join('');
   const bg=modal(`<h3>📄 Sửa bằng Google Docs</h3>
     ${cid?`<div class="tmstep" style="margin:8px 0"><h4>Các tập của hồ sơ</h4><table class="lk"><tbody>${list}</tbody></table>
@@ -2481,7 +2489,7 @@ setInterval(()=>{if(appMode!=='tm'||!TWV.id||!TWV.bkDirty||!ggTokOk()||!ggCfg().
   twBackup(h,false).then(n=>{if(n){setStatus('Đã tự sao lưu lên Google Drive '+fmtTime(Date.now()));const b=$('#twBk');if(b)b.textContent=twBkLabel(h)}}).catch(()=>{})},600000);
 function ggSetupDialog(){
   const origin=location.origin,cid=ggCfg().clientId;
-  const bg=modal(`<h3>☁ Cài sao lưu Google Drive (một lần, quản lý tổ)</h3>
+  const bg=modal(`<h3>☁ Cài sao lưu Google Drive (một lần, quản lý phòng)</h3>
     <p class="hint">Các tập vẫn sửa trong phần mềm; bản Word được tự sao lưu vào Google Drive của <b>mail chung</b> của phòng.</p>
     <ol class="tmul" style="margin:0;font-size:13px">
       <li>Đăng nhập mail chung, vào <b>console.cloud.google.com</b> → <b>Select a project → New project</b> (VD <i>tong-ke</i>) → Create.</li>
@@ -2489,7 +2497,7 @@ function ggSetupDialog(){
       <li><b>APIs &amp; Services → OAuth consent screen</b> (hoặc <b>Google Auth Platform</b>) → Get started: tên <i>Tong ke duong day</i>, email = mail chung, Audience <b>External</b> → Create. Mục <b>Audience → Test users</b> thêm mail chung.</li>
       <li><b>Clients → Create client</b>: loại <b>Web application</b>; <b>Authorized JavaScript origins</b> thêm <code>${esc(origin)}</code> → Create.</li>
       <li>Chép <b>Client ID</b> (đuôi <code>.apps.googleusercontent.com</code>) dán vào dưới → Lưu.</li></ol>
-    ${isAdmin()?`<label style="margin-top:8px">Client ID</label><input id="gg_cid" value="${esc(cid||'')}" placeholder="xxxx.apps.googleusercontent.com">`:'<p class="warnbox">Nhờ <b>quản lý tổ</b> làm bước cài đặt này.</p>'}`,
+    ${isAdmin()?`<label style="margin-top:8px">Client ID</label><input id="gg_cid" value="${esc(cid||'')}" placeholder="xxxx.apps.googleusercontent.com">`:'<p class="warnbox">Nhờ <b>quản lý phòng</b> làm bước cài đặt này.</p>'}`,
     async bg=>{if(!isAdmin())return;const v=bg.querySelector('#gg_cid').value.trim();if(!/\.apps\.googleusercontent\.com$/.test(v)){showErr(bg,'Client ID phải có đuôi .apps.googleusercontent.com');return false}
       await ggCfgSave(v);toast('Đã lưu – bấm “☁ Sao lưu lên Google” và đăng nhập bằng mail chung');setTimeout(()=>{if(TWV.id)twHead()},400)},isAdmin()?'Lưu':'Đóng',isAdmin()?'Huỷ':'');
 }
@@ -2561,7 +2569,7 @@ async function twAiHsDialog(h,fromWizard){
     <h4 style="margin:10px 0 4px">Tài liệu dự án mới</h4><div id="ai_docs">${docs.map((d,i)=>`<label style="display:flex;gap:8px;align-items:center;margin:2px 0"><input type="checkbox" data-ad="${i}" checked style="width:auto"> ${esc(d.name)} <small class="hint">${d.n||'?'} trang</small></label>`).join('')||'<p class="hint">Chưa có trên máy này – chọn file bên dưới.</p>'}</div>
     <input type="file" id="ai_add" multiple accept=".pdf,.docx,.txt" style="margin-top:4px">
     <h4 style="margin:12px 0 4px">Các tập cần cập nhật</h4>${(h.taps||[]).map(t=>`<label style="display:flex;gap:8px;align-items:center;margin:2px 0"><input type="checkbox" data-at="${esc(t.tid)}" checked style="width:auto"> ${esc(t.name)}</label>`).join('')}
-    ${gemKey()?'':'<div class="warnbox" style="margin-top:8px">Chưa có khoá AI – quản lý tổ cài ở trang <b>+ Tạo hồ sơ thuyết minh</b> (bước 4 → Dùng thêm AI).</div>'}
+    ${gemKey()?'':'<div class="warnbox" style="margin-top:8px">Chưa có khoá AI – quản lý phòng cài ở trang <b>+ Tạo hồ sơ thuyết minh</b> (bước 4 → Dùng thêm AI).</div>'}
     <div style="margin-top:10px">${twModelRow()}</div>
     <p class="hint">Mỗi tập mất vài phút. Nên bấm <b>☁ Sao lưu Google</b> hoặc tải Word trước khi chạy nếu đã sửa tay nhiều.</p>`,
     async bg=>{if(!gemKey()){showErr(bg,'Chưa có khoá AI');return false}
@@ -2589,7 +2597,7 @@ async function twAiHsRun(h,docs,taps,dkText){
         for(let k=0;k<tap.parts;k++)await twRef(`${TWP()}/${h.id}/${tap.tid}.part${k}`).delete().catch(()=>{});await twRef(`${TWP()}/${h.id}/${tap.tid}`).delete().catch(()=>{});
         if(TWV.tid===tap.tid)TWV.tid=nt;ok++;toast(`${tap.name}: AI viết lại ${r.nr} đoạn, ${r.missing} chỗ tô vàng`)}
       catch(e){toast('Lỗi '+tap.name+': '+e.message)}}
-  }catch(e){let m=e.message;if(/API key not valid|API_KEY_INVALID|403/i.test(m))m='Khoá AI không hợp lệ – quản lý tổ đổi lại khoá chung';toast('Lỗi: '+m)}
+  }catch(e){let m=e.message;if(/API key not valid|API_KEY_INVALID|403/i.test(m))m='Khoá AI không hợp lệ – quản lý phòng đổi lại khoá chung';toast('Lỗi: '+m)}
   prog('');TWV.busy=false;TWV.bkDirty=true;if(TWV.id===h.id)twOpen(h.id,TWV.tid);else if(appMode==='tm'&&!TWV.id&&$('#twRun')){const c=gemUseText();twRender().then(()=>{const e=$('#tmProg');if(e)e.innerHTML=`<div class="tmprog" style="background:#f0fdf4;border-color:#bbf7d0">✓ AI đã cập nhật ${ok} tập trong hồ sơ <b>${esc(h.name)}</b> – 💰 ${esc(c)}</div>`})}if(ok)toast(`Đã cập nhật ${ok} tập bằng AI – ${gemUseText()}`);
 }
 /* ================= TÀI LIỆU DỰ ÁN CỦA HỒ SƠ: xem / sửa tóm tắt dữ kiện, bổ sung tài liệu mới ================= */
@@ -2812,9 +2820,9 @@ function renderHead(){
   const own=ownerOf(cur);
   const canDel=isAdmin()||(!!me&&own===me.id);
   if(!canWrite){['#bEdit','#bImp'].forEach(x=>{const b=$(x);if(b){b.disabled=true;b.title='Chỉ người tạo / người phụ trách dự án được sửa'}})}
-  if(!canDel){$('#bDel').disabled=true;$('#bDel').title='Chỉ người tạo dự án hoặc quản lý tổ được xoá'}
+  if(!canDel){$('#bDel').disabled=true;$('#bDel').title='Chỉ người tạo dự án hoặc quản lý phòng được xoá'}
   if(!canWrite){const ro=document.createElement('div');ro.className='warnbox';ro.style.cssText='flex-basis:100%;margin:6px 0 0';
-    ro.innerHTML=cur.isMau?'<b>Chỉ xem</b> – đây là dự án mẫu, chỉ quản lý tổ được sửa. Bấm <b>+ Tạo dự án từ mẫu này</b> để làm dự án của bạn.'
+    ro.innerHTML=cur.isMau?'<b>Chỉ xem</b> – đây là dự án mẫu, chỉ quản lý phòng được sửa. Bấm <b>+ Tạo dự án từ mẫu này</b> để làm dự án của bạn.'
       :`<b>Chỉ xem</b> – dự án của <b>${esc(memberName(own)||memberName(cur.createdBy)||'người khác')}</b>${cur.phuTrach&&memberIdOf(cur.phuTrach)!==own?` (phụ trách: ${esc(memberName(cur.phuTrach))})`:''}. Bạn vẫn xem và xuất Excel được; muốn sửa thì bấm <b>Nhân bản</b> để tạo bản của riêng bạn.`;
     ph.style.flexWrap='wrap';ph.appendChild(ro)}
   $('#bImp').onclick=()=>importDialog();
