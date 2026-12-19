@@ -629,23 +629,36 @@ function askBoPhan(){return new Promise(res=>{
 async function logout(){if(dirty)await flushSave();curId=null;cur=null;rows=[];await fbAuth.signOut()}
 function changePin(){if(!fbUser)return;fbAuth.sendPasswordResetEmail(fbUser.email).then(()=>toast('Đã gửi email đổi mật khẩu tới '+fbUser.email)).catch(e=>toast(fbErr(e)))}
 async function setUser(id,patch){try{await fdb.collection('users').doc(id).update(patch)}catch(e){toast(fbErr(e))}}
+/* ---- Người không có tài khoản (quản lý thêm tay để điền bìa, phân công) ---- */
+const EXT_FILE='nhan-su-ngoai.json',EXT_PATH=()=>DATA_ROOT+'/'+EXT_FILE;
+function extMembers(){try{const e=fsCache.get(EXT_PATH());return ((e?JSON.parse(e.content||'{}'):{}).list||[]).map(x=>({...x,ext:true,trangThai:'ngoai'}))}catch(e){return []}}
+async function saveExt(list){const clean=list.map(({id,ten,boPhan,chucDanh})=>({id,ten,boPhan:boPhan||'',chucDanh:chucDanh||''}));const obj={list:clean,by:me?.id||'',at:Date.now()};
+  const fh=await dirH.getFileHandle(EXT_FILE,{create:true});await writeJson(fh,obj);try{const e=fsCache.get(EXT_PATH())||{};fsCache.set(EXT_PATH(),{...e,content:JSON.stringify(obj)})}catch(e){}}
 function manageMembers(){
   if(!isAdmin()) return;
-  const bg=modal(`<h3>Thành viên</h3><p class="hint">Thành viên tự đăng ký bằng email + mật khẩu trên trang và khai bộ phận công tác. Bạn duyệt, sửa bộ phận ở đây (đổi bộ phận thì người đó chuyển sang nhóm tương ứng); người bị khoá không vào được.</p><div id="mlist"></div>`,()=>{window._renderMembers=null},'Xong',null);
+  const bg=modal(`<h3>Thành viên</h3><p class="hint">Thành viên tự đăng ký bằng email + mật khẩu trên trang và khai bộ phận công tác. Bạn duyệt, sửa bộ phận ở đây (đổi bộ phận thì người đó chuyển sang nhóm tương ứng); người bị khoá không vào được. Người <b>không có tài khoản</b> thêm tay ở dưới chỉ dùng để điền tên (bìa hồ sơ…), không đăng nhập được; bấm ✎ cạnh tên để sửa họ tên (ví dụ thêm dấu).</p><div id="mlist"></div>`,()=>{window._renderMembers=null},'Xong',null);
   bg.querySelector('.modal').style.width='min(900px,96vw)';
   const ord={cho:0,duyet:1,khoa:2};
   window._renderMembers=()=>{const box=bg.querySelector('#mlist');if(!box)return;
-    const row=m=>`<tr>
-      <td>${esc(m.ten)}${m.id===me.id?' (bạn)':''}</td><td><select data-bp="${esc(m.id)}" style="width:auto">${boPhanOpts(m.boPhan||'','(chưa khai)')}</select></td><td>${esc(m.email||'')}</td>
+    const row=m=>m.ext?`<tr style="background:#fafafa">
+      <td>${esc(m.ten)}${m.chucDanh?`<div class="hint">${esc(m.chucDanh)}</div>`:''}</td><td><select data-xbp="${esc(m.id)}" style="width:auto">${boPhanOpts(m.boPhan||'','(chưa khai)')}</select></td><td class="hint">–</td>
+      <td><span style="color:var(--mute)">Không có tài khoản</span></td><td class="hint">–</td><td></td>
+      <td style="white-space:nowrap"><button class="ghost" data-xed="${esc(m.id)}">✎ Sửa</button> <button class="ghost" data-xdel="${esc(m.id)}">Xoá</button></td></tr>`:`<tr>
+      <td>${esc(m.ten)}${m.id===me.id?' (bạn)':''} <button class="ghost" data-ren="${esc(m.id)}" title="Sửa họ tên (ví dụ thêm dấu)" style="padding:0 4px">✎</button></td><td><select data-bp="${esc(m.id)}" style="width:auto">${boPhanOpts(m.boPhan||'','(chưa khai)')}</select></td><td>${esc(m.email||'')}</td>
       <td>${m.trangThai==='cho'?'<b style="color:#c2410c">Chờ duyệt</b>':m.trangThai==='khoa'?'<span style="color:var(--mute)">Đã khoá</span>':'<span style="color:#15803d">Đang dùng</span>'}</td>
       <td><select data-role="${esc(m.id)}" style="width:auto;min-width:112px" ${m.id===me.id?'disabled':''}><option value="thanhvien" ${m.vaiTro!=='quanly'?'selected':''}>Thành viên</option><option value="quanly" ${m.vaiTro==='quanly'?'selected':''}>Quản lý</option></select></td>
       <td>${projects.filter(p=>!p.isMau&&editorsOf(p).includes(m.id)).length||''}</td>
       <td style="white-space:nowrap">${m.id===me.id?'':m.trangThai==='cho'?`<button class="pri" data-ok="${esc(m.id)}">Duyệt</button> <button class="ghost" data-lock="${esc(m.id)}">Từ chối</button>`:m.trangThai==='khoa'?`<button class="ghost" data-ok="${esc(m.id)}">Mở khoá</button>`:`<button class="ghost" data-lock="${esc(m.id)}">Khoá</button>`}</td></tr>`;
     const srt=l=>l.slice().sort((a,b)=>(ord[a.trangThai]??3)-(ord[b.trangThai]??3)||a.ten.localeCompare(b.ten,'vi'));
-    const cho=members.filter(m=>m.trangThai==='cho'),rest=members.filter(m=>m.trangThai!=='cho');
+    const ext=extMembers();const cho=members.filter(m=>m.trangThai==='cho'),rest=[...members.filter(m=>m.trangThai!=='cho'),...ext];
     const grp=[...BO_PHAN,...BO_PHAN_CU,''].map(b=>[b,srt(rest.filter(m=>(BO_PHAN.includes(m.boPhan)||BO_PHAN_CU.includes(m.boPhan)?m.boPhan:'')===b))]).filter(([,l])=>l.length);
-    const hd=(t,l,c)=>`<tr><td colspan="7" style="background:${c||'var(--soft,#f1f5f9)'};font-weight:700;padding-top:10px">${t} <span style="font-weight:400;color:var(--mute)">· ${l.length} người${l.filter(m=>m.trangThai==='khoa').length?`, ${l.filter(m=>m.trangThai==='khoa').length} đã khoá`:''}</span></td></tr>`;
-    box.innerHTML=`<div class="hint" style="margin:0 0 6px">Tổng ${members.filter(m=>m.trangThai==='duyet').length} người đang dùng${cho.length?` · <b style="color:#c2410c">${cho.length} chờ duyệt</b>`:''} · ${grp.map(([b,l])=>`${esc(b||'Chưa khai bộ phận')}: ${l.filter(m=>m.trangThai==='duyet').length}`).join(' · ')}</div>
+    const hd=(t,l,c)=>`<tr><td colspan="7" style="background:${c||'var(--soft,#f1f5f9)'};font-weight:700;padding-top:10px">${t} <span style="font-weight:400;color:var(--mute)">· ${l.length} người${l.filter(m=>m.ext).length?`, ${l.filter(m=>m.ext).length} không có tài khoản`:''}${l.filter(m=>m.trangThai==='khoa').length?`, ${l.filter(m=>m.trangThai==='khoa').length} đã khoá`:''}</span></td></tr>`;
+    box.innerHTML=`<div class="hint" style="margin:0 0 6px">Tổng ${members.filter(m=>m.trangThai==='duyet').length} người đang dùng${cho.length?` · <b style="color:#c2410c">${cho.length} chờ duyệt</b>`:''} ${ext.length?` · ${ext.length} người không có tài khoản`:''} · ${grp.map(([b,l])=>`${esc(b||'Chưa khai bộ phận')}: ${l.filter(m=>m.trangThai!=='khoa').length}`).join(' · ')}</div>
+      <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:end;margin:0 0 8px;padding:8px 10px;border:1px dashed var(--line,#cbd5e1);border-radius:8px">
+        <div style="flex:2;min-width:180px"><label>+ Thêm người không có tài khoản – Họ tên</label><input id="x_ten" placeholder="Ví dụ: Nguyễn Văn An"></div>
+        <div style="flex:1;min-width:170px"><label>Bộ phận</label><select id="x_bp">${boPhanOpts('','— Chọn bộ phận —')}</select></div>
+        <div style="flex:1;min-width:150px"><label>Chức danh (không bắt buộc)</label><input id="x_cd" placeholder="Kỹ sư, Trưởng phòng…"></div>
+        <button class="pri" id="x_add">Thêm</button></div>
       <table class="lk" style="width:100%"><thead><tr><th>Họ tên</th><th>Bộ phận</th><th>Email</th><th>Trạng thái</th><th>Vai trò</th><th>Dự án</th><th></th></tr></thead><tbody>
       ${cho.length?hd('⏳ Chờ duyệt',cho,'#fff7ed')+srt(cho).map(row).join(''):''}
       ${grp.map(([b,l])=>hd(esc(b||'Chưa khai bộ phận')+(BO_PHAN_CU.includes(b)?' <span style="color:#c2410c;font-weight:400">– chọn lại Giám đốc / Phó giám đốc Xí nghiệp</span>':''),l)+l.map(row).join('')).join('')}</tbody></table>`};
@@ -653,6 +666,17 @@ function manageMembers(){
   const box=bg.querySelector('#mlist');
   box.addEventListener('change',e=>{if(e.target.dataset.role)setUser(e.target.dataset.role,{vaiTro:e.target.value});if(e.target.dataset.bp&&e.target.value)setUser(e.target.dataset.bp,{boPhan:e.target.value})});
   box.addEventListener('click',e=>{const a=e.target.closest('[data-ok]'),l=e.target.closest('[data-lock]');if(a)setUser(a.dataset.ok,{trangThai:'duyet'});if(l)setUser(l.dataset.lock,{trangThai:'khoa'})});
+  const rer=()=>{if(window._renderMembers)window._renderMembers()};
+  box.addEventListener('change',async e=>{const id=e.target.dataset.xbp;if(!id)return;const L=extMembers();const x=L.find(y=>y.id===id);if(x){x.boPhan=e.target.value;await saveExt(L);rer()}});
+  box.addEventListener('click',async e=>{
+    if(e.target.id==='x_add'){const ten=box.querySelector('#x_ten').value.trim().replace(/\s+/g,' '),bp=box.querySelector('#x_bp').value,cd=box.querySelector('#x_cd').value.trim();
+      if(!ten){toast('Nhập họ tên');return}if(!bp){toast('Chọn bộ phận');return}
+      if([...members,...extMembers()].some(m=>(m.ten||'').toLowerCase()===ten.toLowerCase())&&!confirm('Đã có người tên “'+ten+'”. Vẫn thêm?'))return;
+      e.target.disabled=true;try{await saveExt([...extMembers(),{id:'x'+uid(),ten,boPhan:bp,chucDanh:cd}]);toast('Đã thêm '+ten);rer()}catch(err){toast('Lỗi: '+err.message);e.target.disabled=false}return}
+    const ed=e.target.closest('[data-xed]'),dl=e.target.closest('[data-xdel]'),rn=e.target.closest('[data-ren]');
+    if(ed){const L=extMembers(),x=L.find(y=>y.id===ed.dataset.xed);if(!x)return;const t=prompt('Họ tên',x.ten);if(t==null||!t.trim())return;const c=prompt('Chức danh (để trống nếu không có)',x.chucDanh||'');x.ten=t.trim();if(c!=null)x.chucDanh=c.trim();await saveExt(L);rer()}
+    if(dl){const L=extMembers(),x=L.find(y=>y.id===dl.dataset.xdel);if(!x||!confirm('Xoá '+x.ten+' khỏi danh sách?'))return;await saveExt(L.filter(y=>y.id!==x.id));rer()}
+    if(rn){const m=members.find(y=>y.id===rn.dataset.ren);if(!m)return;const t=prompt('Họ tên (sửa để có dấu đầy đủ)',m.ten);if(t==null||!t.trim()||t.trim()===m.ten)return;await setUser(m.id,{ten:t.trim()});m.ten=t.trim();rer()}});
 }
 /* ---- Nhân sự dự án: người tạo thêm thành viên cùng chỉnh sửa ---- */
 function staffDialog(obj,after){
@@ -2741,7 +2765,7 @@ async function biaDialog(h){
   const can=twCan(h);const cache={};
   const bg=modal(`<h3>📘 Bìa hồ sơ – ${esc(h.name)}</h3><div id="bi_body"><p class="hint">⏳ Đang đọc các mẫu bìa…</p></div>`,async()=>{if(can)await save();},can?'Lưu':'Đóng',can?'Huỷ':'');
   bg.querySelector('.modal').style.width='min(1000px,96vw)';const $b=s=>bg.querySelector(s);
-  const names=[...new Set(members.filter(m=>m.trangThai==='duyet').map(m=>m.ten))].sort((a,b)=>a.localeCompare(b,'vi'));
+  const names=[...new Set([...members.filter(m=>m.trangThai==='duyet'),...(typeof extMembers==='function'?extMembers():[])].map(m=>m.ten))].sort((a,b)=>a.localeCompare(b,'vi'));
   const info=async b=>{if(!cache[b.bid]){try{cache[b.bid]=biaInfo(await biaScan(await biaLoad(h.id,b)))}catch(e){cache[b.bid]={err:e.message,roles:[],old:{},blocks:{},lines:[]}}}return cache[b.bid]};
   const save=async()=>{const ns={};bg.querySelectorAll('[data-ns]').forEach(i=>{if(i.value.trim())ns[i.dataset.ns]=i.value.trim()});
     const bia=(h.bia||[]).map(b=>{const nsT={};bg.querySelectorAll(`[data-nst^="${b.bid}::"]`).forEach(i=>{if(i.value.trim())nsT[i.dataset.nst.slice(b.bid.length+2)]=i.value.trim()});return {...b,f:{...(b.f||{}),nsT}}});
@@ -2751,7 +2775,7 @@ async function biaDialog(h){
   const render=async()=>{
     const list=h.bia||[];const infs={};for(const b of list)infs[b.bid]=await info(b);
     const roles=[],old={};list.forEach(b=>{const I=infs[b.bid];I.roles.forEach(r=>{if(!roles.includes(r))roles.push(r);if(old[r]==null&&I.old[r])old[r]=I.old[r]})});
-    const kyOld=list.map(b=>infs[b.bid].ky).find(Boolean)||'';const leaders=members.filter(m=>m.trangThai==='duyet'&&isLanhDao(m)).sort((a,b)=>(/^giám đốc/i.test(a.boPhan)?0:1)-(/^giám đốc/i.test(b.boPhan)?0:1)||a.ten.localeCompare(b.ten,'vi'));const ns=h.biaNs||{};const dis=can?'':'disabled';
+    const kyOld=list.map(b=>infs[b.bid].ky).find(Boolean)||'';const leaders=[...members.filter(m=>m.trangThai==='duyet'),...(typeof extMembers==='function'?extMembers():[])].filter(m=>isLanhDao(m)).sort((a,b)=>(/^giám đốc/i.test(a.boPhan)?0:1)-(/^giám đốc/i.test(b.boPhan)?0:1)||a.ten.localeCompare(b.ten,'vi'));const ns=h.biaNs||{};const dis=can?'':'disabled';
     const nsInp=(attr,val,ph)=>`<input ${attr} list="bi_dl" value="${esc(val||'')}" placeholder="${esc(ph||'')}" ${dis} style="width:100%">`;
     $b('#bi_body').innerHTML=`<datalist id="bi_dl">${names.map(n=>`<option value="${esc(n)}">`).join('')}</datalist>
       <p class="hint" style="margin-top:0">Tải mẫu bìa (Word .docx) lên, phần mềm tự thay <b>tên dự án</b>, <b>năm</b>, <b>người ký</b> và <b>nhân sự</b> theo ô bên dưới rồi xuất Word để in. Mỗi tập trên bìa giữ đúng các chức danh của tập đó (tập nào có chức danh nào thì điền chức danh đó).</p>
