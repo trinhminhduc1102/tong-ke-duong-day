@@ -1935,18 +1935,19 @@ async function twOpen(id,tid){
 function twHead(full){
   const h=twHs.get(TWV.id);if(!h)return;const can=twCan(h),own=twIsOwner(h);
   const head=`<div><h2>${esc(h.name)}</h2><div class="meta">Thuyết minh · người tạo: <b>${esc(memberName(ownerOf(h))||'?')}</b>${(h.nhanSu||[]).length?` · cùng sửa: ${h.nhanSu.map(x=>esc(memberName(x))).join(', ')}`:''} · cập nhật ${fmtTime(h.updatedAt)}</div></div>
-    <div class="act">${(h.od||{}).folder?`<a class="btnlike" href="${esc(h.od.folder)}" target="_blank" rel="noopener" style="text-decoration:none">📂 Mở thư mục OneDrive</a>`:''}${(h.gb||{}).folderUrl?`<a id="twBkLink" class="btnlike" href="${esc(h.gb.folderUrl)}" target="_blank" rel="noopener" style="text-decoration:none" title="Mở thư mục sao lưu trên Google Drive">📂</a>`:''}${can?'<button id="twAiHs" title="AI đọc tài liệu dự án mới và viết lại số liệu trong các tập">✨ AI cập nhật số liệu</button>':''}<button id="twDocs" title="Tài liệu dự án, tóm tắt dữ kiện AI dùng – bổ sung tài liệu mới">📎 Tài liệu dự án${(h.docs||[]).length?' ('+h.docs.length+')':''}</button><button id="twInfo" title="Tên dự án, bảng thay thế thông tin – áp dụng lại cho mọi tập">⚙ Thông tin dự án</button><button id="twBk" title="Sao lưu file Word các tập lên Google Drive của phòng (tự sao lưu 10 phút/lần khi có sửa)" ${can?'':'disabled'}>${twBkLabel(h)}</button><button id="twNs">👥 Nhân sự${(h.nhanSu||[]).length?' ('+h.nhanSu.length+')':''}</button>${can?'<button id="twAdd">+ Thêm tập từ quyển mẫu…</button>':''}<button id="twZipAll" class="pri">⤓ Tải cả hồ sơ (.zip)</button>${own?'<button id="twDel" class="danger">Xoá</button>':''}</div>`;
+    <div class="act">${(h.od||{}).folder?`<a class="btnlike" href="${esc(h.od.folder)}" target="_blank" rel="noopener" style="text-decoration:none">📂 Mở thư mục OneDrive</a>`:''}${(h.gb||{}).folderUrl?`<a id="twBkLink" class="btnlike" href="${esc(h.gb.folderUrl)}" target="_blank" rel="noopener" style="text-decoration:none" title="Mở thư mục sao lưu trên Google Drive">📂</a>`:''}<button id="twBia" title="Bìa trong, bìa ngoài theo mẫu – tự điền tên dự án và nhân sự, xuất Word để in">📘 Bìa${(h.bia||[]).length?' ('+h.bia.length+')':''}</button>${can?'<button id="twAiHs" title="AI đọc tài liệu dự án mới và viết lại số liệu trong các tập">✨ AI cập nhật số liệu</button>':''}<button id="twDocs" title="Tài liệu dự án, tóm tắt dữ kiện AI dùng – bổ sung tài liệu mới">📎 Tài liệu dự án${(h.docs||[]).length?' ('+h.docs.length+')':''}</button><button id="twInfo" title="Tên dự án, bảng thay thế thông tin – áp dụng lại cho mọi tập">⚙ Thông tin dự án</button><button id="twBk" title="Sao lưu file Word các tập lên Google Drive của phòng (tự sao lưu 10 phút/lần khi có sửa)" ${can?'':'disabled'}>${twBkLabel(h)}</button><button id="twNs">👥 Nhân sự${(h.nhanSu||[]).length?' ('+h.nhanSu.length+')':''}</button>${can?'<button id="twAdd">+ Thêm tập từ quyển mẫu…</button>':''}<button id="twZipAll" class="pri">⤓ Tải cả hồ sơ (.zip)</button>${own?'<button id="twDel" class="danger">Xoá</button>':''}</div>`;
   const tabs=(h.taps||[]).map(t=>`<button data-tt="${esc(t.tid)}" class="${t.tid===TWV.tid?'on':''}">${esc(t.name.replace(/\.docx$/i,''))}</button>`).join('');
   if(full||!$('#twTabs')){$('#work').innerHTML=`<div class="ph">${head}</div>${can?'':`<div class="warnbox" style="margin:0 20px 8px"><b>Chỉ xem</b> – hồ sơ của <b>${esc(memberName(ownerOf(h))||'người khác')}</b>. Muốn sửa cùng, nhờ chủ hồ sơ thêm bạn vào <b>Nhân sự</b>. Bạn vẫn tải Word được.</div>`}${(h.gd||{}).main?`<div class="warnbox" style="margin:0 20px 8px;background:#eff6ff;border-color:#bfdbfe;color:#1e3a8a">📄 Hồ sơ này <b>đang được sửa trên Google Docs</b> – bấm <b>📄 Mở Google Docs</b> trên thanh công cụ của từng tập. Bản trong phần mềm dưới đây là bản lúc đưa lên, chỉ để tham khảo. <b>⤓ Tải cả hồ sơ (.zip)</b> lấy bản mới nhất từ Google Docs.</div>`:''}${(h.od||{}).main?`<div class="warnbox" style="margin:0 20px 8px;background:#eff6ff;border-color:#bfdbfe;color:#1e3a8a">☁ Hồ sơ này <b>đang được sửa trên OneDrive / Word Online</b> – bản trong phần mềm chỉ để tham khảo. Bấm <b>☁ Mở bằng Word Online</b> trên thanh công cụ của từng tập, hoặc <b>📂 Mở thư mục OneDrive</b>.</div>`:''}<div class="tabs" id="twTabs">${tabs}</div><div class="pane" id="twEd"></div>`;
     $('#twTabs').onclick=e=>{const b=e.target.closest('[data-tt]');if(b)twOpenTap(b.dataset.tt)}}
   else{$('#work .ph').innerHTML=head;$('#twTabs').innerHTML=tabs}
   $('#twNs').onclick=()=>staffDialog(h,async list=>{const o={...h,nhanSu:list},ed=editorsOf(o),ow=ownerOf(o)||'';
     const b=fdb.batch();b.update(twRef(`${TWP()}/${h.id}.json`),{nhanSu:list,editors:ed,updatedAt:Date.now()});b.update(twRef(`${TWP()}/${h.id}/dukien`),{editors:ed});
-    (h.taps||[]).forEach(t=>{b.update(twRef(`${TWP()}/${h.id}/${t.tid}`),{editors:ed});for(let i=0;i<t.parts;i++)b.update(twRef(`${TWP()}/${h.id}/${t.tid}.part${i}`),{editors:ed})});
+    (h.taps||[]).forEach(t=>{b.update(twRef(`${TWP()}/${h.id}/${t.tid}`),{editors:ed});for(let i=0;i<t.parts;i++)b.update(twRef(`${TWP()}/${h.id}/${t.tid}.part${i}`),{editors:ed})});(h.bia||[]).forEach(x=>{for(let i=0;i<x.parts;i++)b.update(twRef(`${TWP()}/${h.id}/bia-${x.bid}.part${i}`),{editors:ed})});
     await b.commit();h.nhanSu=list;h.editors=ed;twHead()});
   const a=$('#twAdd');if(a)a.onclick=()=>twAddTapDialog(h);
   $('#twBk').onclick=()=>twBkClick(h);
   $('#twInfo').onclick=()=>twInfoDialog(h);
+  $('#twBia').onclick=()=>biaDialog(h);
   $('#twDocs').onclick=()=>twDocsDialog(h);
   const ah=$('#twAiHs');if(ah)ah.onclick=()=>twAiHsDialog(h);
   $('#twZipAll').onclick=()=>(h.gd||{}).main?ggZip(h).catch(e=>toast('Lỗi: '+e.message)):twExportAll(h.id);
@@ -1954,7 +1955,7 @@ function twHead(full){
     async bg=>{if(bg.querySelector('#f_c').value.trim().toLowerCase()!=='xoa'){showErr(bg,'Gõ đúng chữ xoa');return false}
       TWV.busy=true;const id=h.id;twCloseView();
       for(const t of h.taps||[]){for(let i=0;i<t.parts;i++)await twRef(`${TWP()}/${id}/${t.tid}.part${i}`).delete();await twRef(`${TWP()}/${id}/${t.tid}`).delete()}
-      await twRef(`${TWP()}/${id}/dukien`).delete();await twRef(`${TWP()}/${id}.json`).delete();twHs.delete(id);TWV.busy=false;twHome();toast('Đã xoá hồ sơ')},'Xoá');
+      for(const x of h.bia||[]){for(let i=0;i<x.parts;i++)await twRef(`${TWP()}/${id}/bia-${x.bid}.part${i}`).delete().catch(()=>{})}await twRef(`${TWP()}/${id}/dukien`).delete();await twRef(`${TWP()}/${id}.json`).delete();twHs.delete(id);TWV.busy=false;twHome();toast('Đã xoá hồ sơ')},'Xoá');
 }
 function twMark(t){return esc(t).replace(/\[[^\]]*(?:cần bổ sung|thiếu)[^\]]*\]/gi,m=>`<mark>${m}</mark>`)}
 function twOpenTap(tid){
@@ -2632,6 +2633,143 @@ async function twDocsDialog(h){
       if(nd.length){await twDocsMetaAdd(h,nd);await twLoad();nd.forEach(d=>{const i=TW.docs.findIndex(x=>x.name===d.name);if(i>=0)TW.docs[i]=d;else TW.docs.push(d)});await twSaveDocs();idbSet('tw:dk',null)}
       toast('Đã lưu tóm tắt dữ kiện dự án'+(fl.length?' – '+gemUseText():''));
       if(taps.length)twAiHsRun(h,[],taps,text);},can?'Lưu':'Đóng',can?'Huỷ':'');
+}
+
+/* ================= BÌA HỒ SƠ: bìa trong / bìa ngoài theo mẫu Word, tự điền tên dự án, nhân sự, năm ================= */
+// Lưu: h.bia=[{bid,name,loai:'trong'|'ngoai',kho,parts,at,f:{lines:{},nsT:{},usePairs}}], h.biaTen, h.biaNam, h.biaNs{chức danh:tên}, h.biaKy
+// File mẫu gốc: <dir>/bia-<bid>.partN (base64, như các tập)
+const BIA_NS='http://schemas.openxmlformats.org/wordprocessingml/2006/main';
+function biaOwnT(p){const out=[];const walk=n=>{for(const c of n.childNodes){if(c.nodeType!==1)continue;if(c.localName==='p'||c.localName==='txbxContent')continue;if(c.localName==='t'&&c.namespaceURI===BIA_NS)out.push(c);else if(c.localName==='tab'&&c.namespaceURI===BIA_NS)out.push({tab:1});else walk(c)}};walk(p);return out}
+const biaTxt=ts=>ts.map(t=>t.tab?' ':t.textContent).join('').normalize('NFC').replace(/[\s\u200b]+/g,' ').trim();
+function biaSetOwn(p,text){const ts=biaOwnT(p).filter(t=>!t.tab);if(!ts.length)return;ts[0].textContent=text;ts[0].setAttribute('xml:space','preserve');ts.slice(1).forEach(t=>t.textContent='')}
+function biaSetAfterColon(p,name){ // giữ phần "Chức danh :" + khoảng trắng, thay phần tên phía sau
+  const ts=biaOwnT(p).filter(t=>!t.tab);const S=ts.map(t=>t.textContent).join('');const ci=S.search(/[:：]/);if(ci<0)return;
+  const ws=(S.slice(ci+1).match(/^\s*/)||[''])[0];let cut=ci+1+(ws.length||0);const pre=ws.length?'':' ';
+  let pos=0,done=false;ts.forEach(t=>{const L=t.textContent.length;if(done){t.textContent='';return}
+    if(pos+L>=cut){t.textContent=t.textContent.slice(0,cut-pos)+pre+name;t.setAttribute('xml:space','preserve');done=true}pos+=L});
+}
+const BIA_ROLE_EX=/^(dự án|du an|công trình|cong trinh|tập|quyển|phần|hạng mục|địa điểm|địa chỉ|điện thoại|fax|e-?mail|website|mã số|số)\b/i;
+async function biaScan(buf){
+  await loadScript(JSZIP_URL);const zip=await JSZip.loadAsync(buf);const f=zip.file('word/document.xml');if(!f)throw new Error('File không phải Word .docx');
+  const dom=new DOMParser().parseFromString(await f.async('string'),'application/xml');
+  const ps=[...dom.getElementsByTagNameNS(BIA_NS,'p')].map(p=>({p,T:biaTxt(biaOwnT(p))})).filter(x=>x.T);
+  const items=[];let ctx=[],lastGD=-9;
+  ps.forEach((x,i)=>{const T=x.T;let m;
+    if((m=T.match(/^(DỰ ÁN|CÔNG TRÌNH)\s*[:：]\s*(.+)$/i))&&!/^(năm\s*)?20\d\d$/i.test(m[2].trim())){
+      const it={k:'ten',i,old:m[2].trim()};const nx=ps[i+1];
+      if(nx&&nx.T===nx.T.toUpperCase()&&(/,\s*$/.test(T)||/^(TỈNH|THÀNH PHỐ|TP\.?|HUYỆN|QUẬN|XÃ)\b/.test(nx.T))){it.cont=i+1;it.old+=' '+nx.T}
+      items.push(it);ctx=[];return}
+    if(items.some(t=>t.k==='ten'&&t.cont===i))return;
+    if(/GIÁM ĐỐC|GIAM DOC/i.test(T)&&T.length<40){lastGD=i;items.push({k:'other',i,T});return}
+    if(/^(TẬP|QUYỂN|PHẦN)\b/i.test(T)){if(ctx.length&&/^TẬP\s+\d+\s*[:.]/i.test(T)&&!/\d+\.\d/.test(T))ctx=[];ctx.push(T);if(ctx.length>3)ctx.shift();items.push({k:'other',i,T});return}
+    if((m=T.match(/^([^:：]{3,45}?)\s*[:：]\s*(.*)$/))&&!BIA_ROLE_EX.test(m[1].trim())&&/[a-zà-ỹ]/.test(m[1])&&m[1].trim().split(/\s+/).length<=8&&!/20\d\d/.test(m[1])){
+      items.push({k:'role',i,label:m[1].replace(/\s+/g,' ').trim(),old:m[2].trim(),blk:[...new Set(ctx)].join(' – ')});return}
+    if(i-lastGD<=4&&/^\p{Lu}[\p{Ll}\p{M}]+(\s+\p{Lu}[\p{Ll}\p{M}]+){1,4}$/u.test(T.normalize('NFC'))&&!/:/.test(T)){items.push({k:'ky',i,old:T});return}
+    if(/20\d\d/.test(T)&&/Hà Nội|ha noi|năm\s+20\d\d|^CÔNG TRÌNH\s*[:：]?\s*(năm\s*)?20\d\d$/i.test(T)){items.push({k:'year',i,T});return}
+    items.push({k:'other',i,T})});
+  let kho='A4';try{const sz=dom.getElementsByTagNameNS(BIA_NS,'pgSz')[0];const w=+sz.getAttribute('w:w'),hh=+sz.getAttribute('w:h');if(Math.max(w,hh)>20000)kho='A3'}catch(e){}
+  return {zip,dom,ps,items,kho};
+}
+function biaInfo(S){ // tóm tắt cho giao diện
+  const roles=[],old={},blocks={};
+  S.items.filter(x=>x.k==='role').forEach(x=>{if(!roles.includes(x.label))roles.push(x.label);if(old[x.label]==null&&x.old)old[x.label]=x.old;
+    const b=x.blk||'(chung)';(blocks[b]=blocks[b]||[]);if(!blocks[b].includes(x.label))blocks[b].push(x.label)});
+  const ky=(S.items.find(x=>x.k==='ky')||{}).old||'',ten=(S.items.find(x=>x.k==='ten')||{}).old||'';
+  const lines=[...new Set(S.items.filter(x=>x.k==='other').map(x=>x.T))];
+  return {roles,old,blocks,ky,ten,lines};
+}
+async function biaBuild(h,b,buf){
+  const S=await biaScan(buf);const f=b.f||{};const ns=h.biaNs||{},nsT=f.nsT||{},lines=f.lines||{};
+  const P=f.usePairs!==false&&(h.pairs||[]).length?twPairsFull(h.pairs):null;
+  const ten=(h.biaTen||h.ten||h.name||'').toUpperCase().trim(),nam=String(h.biaNam||new Date().getFullYear());
+  S.items.forEach(x=>{const p=S.ps[x.i].p;
+    if(x.k==='ten'&&ten){const S0=biaOwnT(p).filter(t=>!t.tab).map(t=>t.textContent).join('');const pre=(S0.match(/^\s*[^:：]*[:：]\s*/)||[''])[0];
+      if(x.cont!=null){const k=ten.lastIndexOf(',');const a=k>0?ten.slice(0,k+1)+' ':ten,c=k>0?ten.slice(k+1).trim():'';biaSetOwn(p,pre+a);biaSetOwn(S.ps[x.cont].p,c)}
+      else biaSetOwn(p,pre+ten)}
+    else if(x.k==='role'){const v=(nsT[(x.blk||'(chung)')+'||'+x.label]||ns[x.label]||'').trim();biaSetAfterColon(p,v)}
+    else if(x.k==='ky'){if(h.biaKy)biaSetOwn(p,h.biaKy)}
+    else if(x.k==='year'){biaOwnT(p).filter(t=>!t.tab).forEach(t=>{if(/20\d\d/.test(t.textContent))t.textContent=t.textContent.replace(/20\d\d/g,nam)})}
+    else if(x.k==='other'){const nv=lines[x.T];if(nv!=null&&nv!==x.T)biaSetOwn(p,nv);else if(P)twReplP(p,BIA_NS,P)}});
+  S.zip.file('word/document.xml',new XMLSerializer().serializeToString(S.dom));
+  return S.zip.generateAsync({compression:'DEFLATE',compressionOptions:{level:6},type:'blob',mimeType:'application/vnd.openxmlformats-officedocument.wordprocessingml.document'});
+}
+async function biaLoad(hid,b){let s='';for(let i=0;i<b.parts;i++){const x=await twRef(`${TWP()}/${hid}/bia-${b.bid}.part${i}`).get();if(!x.exists)throw new Error('thiếu dữ liệu bìa');s+=x.data().content||''}
+  const bin=atob(s),u8=new Uint8Array(bin.length);for(let i=0;i<bin.length;i++)u8[i]=bin.charCodeAt(i);return u8.buffer}
+async function biaAdd(h,name,loai,buf){
+  const S=await biaScan(buf);const bid='b'+uid(),dir=`${TWP()}/${h.id}`,ed=editorsOf(h),ow=ownerOf(h)||'';
+  const s=b64(buf),CH=700000,n=Math.max(1,Math.ceil(s.length/CH));
+  for(let i=0;i<n;i++){const p=`${dir}/bia-${bid}.part${i}`;await twRef(p).set({path:p,dir,content:s.slice(i*CH,(i+1)*CH),owner:ow,editors:ed,by:fbUser?fbUser.uid:''})}
+  const b={bid,name,loai,kho:S.kho,parts:n,at:Date.now(),f:{lines:{},nsT:{},usePairs:true}};
+  const bia=[...(h.bia||[]),b];await twRef(`${TWP()}/${h.id}.json`).update({bia,updatedAt:Date.now()});h.bia=bia;return b;
+}
+async function biaDel(h,b){for(let i=0;i<b.parts;i++)await twRef(`${TWP()}/${h.id}/bia-${b.bid}.part${i}`).delete().catch(()=>{});
+  const bia=(h.bia||[]).filter(x=>x.bid!==b.bid);await twRef(`${TWP()}/${h.id}.json`).update({bia,updatedAt:Date.now()});h.bia=bia}
+const biaFileName=(h,b)=>`Bia ${b.loai==='ngoai'?'ngoai':'trong'} ${b.kho||''} - ${(h.tenNgan||h.name||'').replace(/[\\/:*?"<>|]/g,'-')}`.replace(/\s+/g,' ').trim()+'.docx';
+async function biaDialog(h){
+  const can=twCan(h);const cache={};
+  const bg=modal(`<h3>📘 Bìa hồ sơ – ${esc(h.name)}</h3><div id="bi_body"><p class="hint">⏳ Đang đọc các mẫu bìa…</p></div>`,async()=>{if(can)await save();},can?'Lưu':'Đóng',can?'Huỷ':'');
+  bg.querySelector('.modal').style.width='min(1000px,96vw)';const $b=s=>bg.querySelector(s);
+  const names=[...new Set(members.filter(m=>m.trangThai==='duyet').map(m=>m.ten))].sort((a,b)=>a.localeCompare(b,'vi'));
+  const info=async b=>{if(!cache[b.bid]){try{cache[b.bid]=biaInfo(await biaScan(await biaLoad(h.id,b)))}catch(e){cache[b.bid]={err:e.message,roles:[],old:{},blocks:{},lines:[]}}}return cache[b.bid]};
+  const save=async()=>{const ns={};bg.querySelectorAll('[data-ns]').forEach(i=>{if(i.value.trim())ns[i.dataset.ns]=i.value.trim()});
+    const bia=(h.bia||[]).map(b=>{const nsT={};bg.querySelectorAll(`[data-nst^="${b.bid}::"]`).forEach(i=>{if(i.value.trim())nsT[i.dataset.nst.slice(b.bid.length+2)]=i.value.trim()});return {...b,f:{...(b.f||{}),nsT}}});
+    const patch={biaTen:$b('#bi_ten').value.trim(),biaNam:$b('#bi_nam').value.trim(),biaKy:$b('#bi_ky').value.trim(),biaNs:ns,bia,updatedAt:Date.now()};
+    await twRef(`${TWP()}/${h.id}.json`).update(patch);Object.assign(h,patch)};
+  const others=[...twHs.values()].filter(x=>x.id!==h.id&&(x.bia||[]).length);
+  const render=async()=>{
+    const list=h.bia||[];const infs={};for(const b of list)infs[b.bid]=await info(b);
+    const roles=[],old={};list.forEach(b=>{const I=infs[b.bid];I.roles.forEach(r=>{if(!roles.includes(r))roles.push(r);if(old[r]==null&&I.old[r])old[r]=I.old[r]})});
+    const kyOld=list.map(b=>infs[b.bid].ky).find(Boolean)||'';const ns=h.biaNs||{};const dis=can?'':'disabled';
+    const nsInp=(attr,val,ph)=>`<input ${attr} list="bi_dl" value="${esc(val||'')}" placeholder="${esc(ph||'')}" ${dis} style="width:100%">`;
+    $b('#bi_body').innerHTML=`<datalist id="bi_dl">${names.map(n=>`<option value="${esc(n)}">`).join('')}</datalist>
+      <p class="hint" style="margin-top:0">Tải mẫu bìa (Word .docx) lên, phần mềm tự thay <b>tên dự án</b>, <b>năm</b>, <b>người ký</b> và <b>nhân sự</b> theo ô bên dưới rồi xuất Word để in. Mỗi tập trên bìa giữ đúng các chức danh của tập đó (tập nào có chức danh nào thì điền chức danh đó).</p>
+      <div style="display:flex;gap:10px;flex-wrap:wrap">
+        <div style="flex:3;min-width:260px"><label>Tên dự án in trên bìa</label><input id="bi_ten" value="${esc(h.biaTen||(h.ten||h.name||'').toUpperCase())}" ${dis}></div>
+        <div style="flex:0 0 90px"><label>Năm</label><input id="bi_nam" value="${esc(h.biaNam||new Date().getFullYear())}" ${dis}></div>
+        <div style="flex:1;min-width:180px"><label>Người ký (Giám đốc / Phó GĐ)</label>${nsInp('id="bi_ky"',h.biaKy||kyOld,kyOld?'mẫu: '+kyOld:'')}</div></div>
+      <h4 style="margin:14px 0 4px">👥 Nhân sự trên bìa</h4>
+      ${roles.length?`<table class="lk" style="width:100%"><thead><tr><th style="width:38%">Chức danh (lấy từ mẫu bìa)</th><th>Họ tên – gõ hoặc chọn thành viên</th><th style="width:24%">Trong mẫu</th></tr></thead><tbody>
+        ${roles.map(r=>`<tr><td>${esc(r)}</td><td>${nsInp(`data-ns="${esc(r)}"`,ns[r],'để trống = bỏ trống trên bìa')}</td><td class="hint">${esc(old[r]||'')}</td></tr>`).join('')}</tbody></table>
+        ${can?`<div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin:6px 0"><button id="bi_cp" class="ghost">Lấy tên như trong mẫu cho các ô trống</button>
+</div>`:''}
+        <details style="margin-top:6px"><summary><b>Nhân sự khác nhau theo từng tập</b> <span class="hint">– chỉ điền ô nào khác danh sách chung ở trên</span></summary>
+        ${list.map(b=>{const I=infs[b.bid];const ks=Object.keys(I.blocks);if(!ks.length)return '';return `<div style="margin:8px 0 2px;font-weight:600">${esc(b.name)}</div><table class="lk" style="width:100%"><tbody>${ks.map(k=>`<tr><td style="width:34%;vertical-align:top"><b>${esc(k)}</b></td><td>${I.blocks[k].map(r=>`<div style="display:flex;gap:6px;align-items:center;margin:2px 0"><span style="flex:0 0 46%">${esc(r)}</span>${nsInp(`data-nst="${b.bid}::${esc(k)}||${esc(r)}"`,((b.f||{}).nsT||{})[k+'||'+r],ns[r]||'(theo danh sách chung)')}</div>`).join('')}</td></tr>`).join('')}</tbody></table>`}).join('')}</details>`
+      :'<p class="hint">Chưa có mẫu bìa nào có dòng chức danh (dạng “Chủ nhiệm lập dự án : Họ tên”).</p>'}
+      <h4 style="margin:16px 0 4px">📘 Các bìa của hồ sơ</h4>
+      <table class="lk" style="width:100%"><thead><tr><th>Bìa</th><th>Loại</th><th>Khổ</th><th>Chức danh</th><th></th></tr></thead><tbody>
+      ${list.map(b=>{const I=infs[b.bid];return `<tr><td>${esc(b.name)}${I.err?`<div class="warnbox" style="margin:4px 0 0">${esc(I.err)}</div>`:''}</td><td>${b.loai==='ngoai'?'Bìa ngoài':'Bìa trong'}</td><td>${esc(b.kho||'')}</td><td class="hint">${I.roles.length||'–'}</td>
+        <td style="white-space:nowrap"><button class="pri" data-bw="${b.bid}">⤓ Word</button> ${can?`<button data-bl="${b.bid}" title="Sửa các dòng chữ khác trên bìa (tên tập, loại báo cáo…)">✎ Chữ khác</button> <button class="ghost danger" data-bx="${b.bid}">Xoá</button>`:''}</td></tr>`}).join('')||'<tr><td colspan="5" class="empty">Chưa có bìa – tải mẫu bìa lên ở dưới.</td></tr>'}</tbody></table>
+      ${can?`<div style="display:flex;gap:8px;align-items:end;flex-wrap:wrap;margin-top:10px;padding:10px;border:1px dashed var(--line,#cbd5e1);border-radius:8px">
+        <div style="flex:2;min-width:220px"><label>+ Thêm bìa mới từ file mẫu (.docx)</label><input type="file" id="bi_f" accept=".docx" multiple></div>
+        <div><label>Loại</label><select id="bi_loai"><option value="trong">Bìa trong</option><option value="ngoai">Bìa ngoài</option></select></div>
+        <button id="bi_up" class="pri">Tải lên</button></div>
+        ${others.length?`<div style="display:flex;gap:8px;align-items:end;flex-wrap:wrap;margin-top:8px;padding:10px;border:1px dashed var(--line,#cbd5e1);border-radius:8px">
+        <div style="flex:2;min-width:260px"><label>+ Dùng mẫu bìa của hồ sơ đã lưu (nhân sự chọn lại cho dự án này)</label><select id="bi_src">${others.map(x=>(x.bia||[]).map(b=>`<option value="${x.id}::${b.bid}">${esc(x.name)} – ${esc(b.name)} (${b.loai==='ngoai'?'ngoài':'trong'})</option>`).join('')).join('')}${others.map(x=>x.bia.length>1?`<option value="${x.id}::*">${esc(x.name)} – tất cả ${x.bia.length} bìa</option>`:'').join('')}</select></div>
+        <button id="bi_use">Dùng mẫu này</button></div>`:''}
+        <p class="hint">File .doc đời cũ: mở bằng Word → Lưu thành (Save As) .docx rồi tải lên. Muốn in PDF: mở file Word tải về → Lưu thành PDF.</p>`:''}`;
+    const cp=$b('#bi_cp');if(cp)cp.onclick=()=>{bg.querySelectorAll('[data-ns]').forEach(i=>{if(!i.value&&old[i.dataset.ns])i.value=old[i.dataset.ns]})};
+    bg.querySelectorAll('[data-bw]').forEach(x=>x.onclick=async()=>{x.disabled=true;
+      try{if(can)await save();const b=(h.bia||[]).find(y=>y.bid===x.dataset.bw);twSave(await biaBuild(h,b,await biaLoad(h.id,b)),biaFileName(h,b))}catch(e){toast('Lỗi tạo bìa: '+e.message)}finally{x.disabled=false}});
+    bg.querySelectorAll('[data-bx]').forEach(x=>x.onclick=async()=>{const b=(h.bia||[]).find(y=>y.bid===x.dataset.bx);if(!confirm('Xoá bìa “'+b.name+'”?'))return;await save();await biaDel(h,b);render()});
+    bg.querySelectorAll('[data-bl]').forEach(x=>x.onclick=async()=>{await save();biaLinesDialog(h,(h.bia||[]).find(y=>y.bid===x.dataset.bl),infs[x.dataset.bl])});
+    const up=$b('#bi_up');if(up)up.onclick=async()=>{const fs=[...$b('#bi_f').files];if(!fs.length){toast('Chọn file mẫu bìa .docx');return}up.disabled=true;
+      try{await save();for(const f of fs){if(!/\.docx$/i.test(f.name)){toast(f.name+': chỉ nhận .docx – mở bằng Word rồi Lưu thành .docx');continue}await biaAdd(h,f.name.replace(/\.docx$/i,''),$b('#bi_loai').value,await f.arrayBuffer())}toast('Đã thêm bìa');render()}
+      catch(e){toast('Lỗi: '+e.message);up.disabled=false}};
+    const use=$b('#bi_use');if(use)use.onclick=async()=>{const [sid,bid]=$b('#bi_src').value.split('::');const src=twHs.get(sid);if(!src)return;use.disabled=true;
+      try{await save();for(const b of (src.bia||[]).filter(x=>bid==='*'||x.bid===bid))await biaAdd(h,b.name,b.loai,await biaLoad(src.id,b));toast('Đã thêm bìa từ hồ sơ “'+src.name+'” – điền lại nhân sự cho dự án này');render()}
+      catch(e){toast('Lỗi: '+e.message);use.disabled=false}};
+  };
+  render();
+}
+function biaLinesDialog(h,b,I){if(!b||!I)return;const L=(b.f||{}).lines||{};
+  const bg=modal(`<h3>✎ Chữ khác trên bìa – ${esc(b.name)}</h3><p class="hint">Các dòng chữ còn lại trên bìa (tên tập, loại báo cáo, tên đơn vị…). Sửa ô bên phải để đổi; để nguyên là giữ như mẫu. Tên dự án, năm, nhân sự, người ký đã điền ở hộp thoại trước.</p>
+    <label style="display:flex;gap:8px;align-items:center"><input type="checkbox" id="bl_p" style="width:auto" ${(b.f||{}).usePairs!==false?'checked':''}> Dòng nào không sửa thì áp dụng <b>bảng thay thế</b> của hồ sơ (⚙ Thông tin dự án)</label>
+    <div style="max-height:55vh;overflow:auto;margin-top:6px"><table class="lk" style="width:100%"><thead><tr><th style="width:45%">Trong mẫu</th><th>Trên bìa dự án này</th></tr></thead><tbody>
+    ${I.lines.map((t,i)=>`<tr><td>${esc(t)}</td><td><input data-li="${i}" value="${esc(L[t]!=null?L[t]:t)}" style="width:100%"></td></tr>`).join('')}</tbody></table></div>`,
+    async bg=>{const lines={};bg.querySelectorAll('[data-li]').forEach(i=>{const t=I.lines[+i.dataset.li];if(i.value!==t)lines[t]=i.value});
+      const bia=(h.bia||[]).map(x=>x.bid===b.bid?{...x,f:{...(x.f||{}),lines,usePairs:bg.querySelector('#bl_p').checked}}:x);
+      await twRef(`${TWP()}/${h.id}.json`).update({bia,updatedAt:Date.now()});h.bia=bia;toast('Đã lưu chữ trên bìa')});
+  bg.querySelector('.modal').style.width='min(900px,96vw)';
 }
 
 /* ================= KIỂM TRA FILE BẢNG KÊ: so liệt kê khối lượng trong file với số tính lại từ bảng kê ================= */
