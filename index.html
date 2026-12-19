@@ -541,8 +541,10 @@ function renderUserBar(){
 /* ---------------- Thành viên (Firebase Auth + collection users) ---------------- */
 let members=[], me=null, legacyNames={}, usersUnsub=null;
 const isAdmin=()=>me&&me.vaiTro==='quanly'&&me.trangThai==='duyet';
-const BO_PHAN=['Lãnh đạo Xí nghiệp','Lãnh đạo phòng','Thiết kế đường dây','Thiết kế trạm','Thiết kế xây dựng','Thiết kế nhị thứ','Dự toán','Khác'];
-const boPhanOpts=(v,ph)=>`<option value="">${ph||'— Chọn bộ phận công tác —'}</option>`+BO_PHAN.map(b=>`<option ${b===v?'selected':''}>${esc(b)}</option>`).join('');
+const BO_PHAN=['Giám đốc Xí nghiệp','Phó giám đốc Xí nghiệp','Lãnh đạo phòng','Thiết kế đường dây','Thiết kế trạm','Thiết kế xây dựng','Thiết kế nhị thứ','Dự toán','Khác'];
+const BO_PHAN_CU=['Lãnh đạo Xí nghiệp']; // giá trị cũ – quản lý chọn lại Giám đốc / Phó giám đốc
+const boPhanOpts=(v,ph)=>`<option value="">${ph||'— Chọn bộ phận công tác —'}</option>`+(v&&!BO_PHAN.includes(v)?`<option selected value="${esc(v)}">${esc(v)} (cũ – chọn lại)</option>`:'')+BO_PHAN.map(b=>`<option ${b===v?'selected':''}>${esc(b)}</option>`).join('');
+const isLanhDao=m=>/giám đốc|lãnh đạo xí nghiệp/i.test(m&&m.boPhan||'');
 const TRANG_THAI=['Đang làm','Chờ số liệu','Đang kiểm tra','Đã xong','Tạm dừng'];
 const TT_COLOR={'Đang làm':'#2563eb','Chờ số liệu':'#c2410c','Đang kiểm tra':'#7c3aed','Đã xong':'#15803d','Tạm dừng':'#6b7280'};
 function memberName(idOrName){const m=members.find(x=>x.id===idOrName);return m?m.ten:(legacyNames[idOrName]||idOrName||'')}
@@ -641,12 +643,12 @@ function manageMembers(){
       <td style="white-space:nowrap">${m.id===me.id?'':m.trangThai==='cho'?`<button class="pri" data-ok="${esc(m.id)}">Duyệt</button> <button class="ghost" data-lock="${esc(m.id)}">Từ chối</button>`:m.trangThai==='khoa'?`<button class="ghost" data-ok="${esc(m.id)}">Mở khoá</button>`:`<button class="ghost" data-lock="${esc(m.id)}">Khoá</button>`}</td></tr>`;
     const srt=l=>l.slice().sort((a,b)=>(ord[a.trangThai]??3)-(ord[b.trangThai]??3)||a.ten.localeCompare(b.ten,'vi'));
     const cho=members.filter(m=>m.trangThai==='cho'),rest=members.filter(m=>m.trangThai!=='cho');
-    const grp=[...BO_PHAN,''].map(b=>[b,srt(rest.filter(m=>(BO_PHAN.includes(m.boPhan)?m.boPhan:'')===b))]).filter(([,l])=>l.length);
+    const grp=[...BO_PHAN,...BO_PHAN_CU,''].map(b=>[b,srt(rest.filter(m=>(BO_PHAN.includes(m.boPhan)||BO_PHAN_CU.includes(m.boPhan)?m.boPhan:'')===b))]).filter(([,l])=>l.length);
     const hd=(t,l,c)=>`<tr><td colspan="7" style="background:${c||'var(--soft,#f1f5f9)'};font-weight:700;padding-top:10px">${t} <span style="font-weight:400;color:var(--mute)">· ${l.length} người${l.filter(m=>m.trangThai==='khoa').length?`, ${l.filter(m=>m.trangThai==='khoa').length} đã khoá`:''}</span></td></tr>`;
     box.innerHTML=`<div class="hint" style="margin:0 0 6px">Tổng ${members.filter(m=>m.trangThai==='duyet').length} người đang dùng${cho.length?` · <b style="color:#c2410c">${cho.length} chờ duyệt</b>`:''} · ${grp.map(([b,l])=>`${esc(b||'Chưa khai bộ phận')}: ${l.filter(m=>m.trangThai==='duyet').length}`).join(' · ')}</div>
       <table class="lk" style="width:100%"><thead><tr><th>Họ tên</th><th>Bộ phận</th><th>Email</th><th>Trạng thái</th><th>Vai trò</th><th>Dự án</th><th></th></tr></thead><tbody>
       ${cho.length?hd('⏳ Chờ duyệt',cho,'#fff7ed')+srt(cho).map(row).join(''):''}
-      ${grp.map(([b,l])=>hd(esc(b||'Chưa khai bộ phận'),l)+l.map(row).join('')).join('')}</tbody></table>`};
+      ${grp.map(([b,l])=>hd(esc(b||'Chưa khai bộ phận')+(BO_PHAN_CU.includes(b)?' <span style="color:#c2410c;font-weight:400">– chọn lại Giám đốc / Phó giám đốc Xí nghiệp</span>':''),l)+l.map(row).join('')).join('')}</tbody></table>`};
   window._renderMembers();
   const box=bg.querySelector('#mlist');
   box.addEventListener('change',e=>{if(e.target.dataset.role)setUser(e.target.dataset.role,{vaiTro:e.target.value});if(e.target.dataset.bp&&e.target.value)setUser(e.target.dataset.bp,{boPhan:e.target.value})});
@@ -658,7 +660,7 @@ function staffDialog(obj,after){
   const own=ownerOf(P), can=!!me&&(isAdmin()||own===me.id);
   let sel=new Set(Array.isArray(P.nhanSu)?P.nhanSu:[]);
   const act=members.filter(m=>m.trangThai==='duyet'&&m.id!==own);
-  const groups=[...BO_PHAN,''].map(b=>[b,act.filter(m=>(m.boPhan||'')===b).sort((x,y)=>x.ten.localeCompare(y.ten,'vi'))]).filter(([,l])=>l.length);
+  const groups=[...BO_PHAN,...BO_PHAN_CU,''].map(b=>[b,act.filter(m=>((BO_PHAN.includes(m.boPhan)||BO_PHAN_CU.includes(m.boPhan))?m.boPhan:'')===b).sort((x,y)=>x.ten.localeCompare(y.ten,'vi'))]).filter(([,l])=>l.length);
   const bg=modal(`<h3>Nhân sự dự án</h3>
     <p class="hint">Người tạo: <b>${esc(memberName(own)||memberName(P.createdBy)||'?')}</b>${P.phuTrach&&memberIdOf(P.phuTrach)!==own?` · phụ trách: <b>${esc(memberName(P.phuTrach))}</b>`:''}. ${can?'Tích chọn các thành viên cùng tham gia – họ được <b>chỉnh sửa</b> dự án này (không được xoá dự án, không được đổi nhân sự).':'Chỉ người tạo dự án hoặc quản lý phòng được thay đổi nhân sự.'}</p>
     <input id="ns_q" placeholder="Tìm tên…" style="margin-bottom:8px">
@@ -2642,12 +2644,26 @@ const BIA_NS='http://schemas.openxmlformats.org/wordprocessingml/2006/main';
 function biaOwnT(p){const out=[];const walk=n=>{for(const c of n.childNodes){if(c.nodeType!==1)continue;if(c.localName==='p'||c.localName==='txbxContent')continue;if(c.localName==='t'&&c.namespaceURI===BIA_NS)out.push(c);else if(c.localName==='tab'&&c.namespaceURI===BIA_NS)out.push({tab:1});else walk(c)}};walk(p);return out}
 const biaTxt=ts=>ts.map(t=>t.tab?' ':t.textContent).join('').normalize('NFC').replace(/[\s\u200b]+/g,' ').trim();
 function biaSetOwn(p,text){const ts=biaOwnT(p).filter(t=>!t.tab);if(!ts.length)return;ts[0].textContent=text;ts[0].setAttribute('xml:space','preserve');ts.slice(1).forEach(t=>t.textContent='')}
-function biaSetAfterColon(p,name){ // giữ phần "Chức danh :" + khoảng trắng, thay phần tên phía sau
-  const ts=biaOwnT(p).filter(t=>!t.tab);const S=ts.map(t=>t.textContent).join('');const ci=S.search(/[:：]/);if(ci<0)return;
-  const ws=(S.slice(ci+1).match(/^\s*/)||[''])[0];let cut=ci+1+(ws.length||0);const pre=ws.length?'':' ';
-  let pos=0,done=false;ts.forEach(t=>{const L=t.textContent.length;if(done){t.textContent='';return}
-    if(pos+L>=cut){t.textContent=t.textContent.slice(0,cut-pos)+pre+name;t.setAttribute('xml:space','preserve');done=true}pos+=L});
+function biaSetAfterColon(p,name){ // giữ nguyên "Chức danh", dấu ":" và khoảng cách/tab phía sau; chỉ thay phần họ tên
+  const it=biaOwnT(p);let seen=false,start=null;
+  for(const n of it){if(n.tab)continue;const t=n.textContent;let from=0;
+    if(!seen){const ci=t.search(/[:：]/);if(ci<0)continue;seen=true;from=ci+1}
+    const m=t.slice(from).search(/\S/);if(m>=0){start={n,off:from+m};break}}
+  if(!seen)return;
+  const ts=it.filter(n=>!n.tab);
+  if(start){let after=false;ts.forEach(n=>{if(n===start.n){n.textContent=n.textContent.slice(0,start.off)+name;n.setAttribute('xml:space','preserve');after=true}else if(after)n.textContent=''});return}
+  if(!name)return;
+  // chưa có tên trong mẫu: thêm một đoạn chữ mới ở cuối dòng (sau dấu ":" và tab)
+  const lastT=ts[ts.length-1],r0=lastT.parentNode,r=r0.cloneNode(true);[...r.childNodes].forEach(c=>{if(c.localName!=='rPr')r.removeChild(c)});
+  const t=p.ownerDocument.createElementNS(BIA_NS,'w:t');t.setAttribute('xml:space','preserve');t.textContent=(/[:：]\s*$/.test(lastT.textContent)&&!it.slice(it.indexOf(lastT)+1).some(n=>n.tab)?' ':'')+name;r.appendChild(t);
+  const runs=[...p.childNodes].filter(c=>c.localName==='r');(runs[runs.length-1]||r0).after(r);
 }
+// ước lượng số dòng một đoạn chiếm trên trang để giữ bìa không tràn sang trang sau
+function biaPageW(dom){const sz=dom.getElementsByTagNameNS(BIA_NS,'pgSz')[0],mg=dom.getElementsByTagNameNS(BIA_NS,'pgMar')[0];const W=+(sz&&sz.getAttribute('w:w'))||11906,L=+(mg&&mg.getAttribute('w:left'))||1440,R=+(mg&&mg.getAttribute('w:right'))||1440;return (W-L-R)/20}
+function biaSz(p){const e=p.getElementsByTagNameNS(BIA_NS,'sz')[0];return e?(+e.getAttribute('w:val'))/2:12}
+const biaLines=(txt,pt,wPt)=>Math.max(1,Math.ceil(txt.length*pt*(txt===txt.toUpperCase()?0.68:0.52)/wPt));
+function biaSetSz(p,pt){const v=String(Math.round(pt*2));[...p.getElementsByTagNameNS(BIA_NS,'r')].forEach(r=>{let rp=[...r.childNodes].find(c=>c.localName==='rPr');if(!rp){rp=p.ownerDocument.createElementNS(BIA_NS,'w:rPr');r.insertBefore(rp,r.firstChild)}
+  ['sz','szCs'].forEach(nm=>{let e=[...rp.childNodes].find(c=>c.localName===nm);if(!e){e=p.ownerDocument.createElementNS(BIA_NS,'w:'+nm);rp.appendChild(e)}e.setAttribute('w:val',v)})})}
 const BIA_ROLE_EX=/^(dự án|du an|công trình|cong trinh|tập|quyển|phần|hạng mục|địa điểm|địa chỉ|điện thoại|fax|e-?mail|website|mã số|số)\b/i;
 async function biaScan(buf){
   await loadScript(JSZIP_URL);const zip=await JSZip.loadAsync(buf);const f=zip.file('word/document.xml');if(!f)throw new Error('File không phải Word .docx');
@@ -2660,7 +2676,7 @@ async function biaScan(buf){
       if(nx&&nx.T===nx.T.toUpperCase()&&(/,\s*$/.test(T)||/^(TỈNH|THÀNH PHỐ|TP\.?|HUYỆN|QUẬN|XÃ)\b/.test(nx.T))){it.cont=i+1;it.old+=' '+nx.T}
       items.push(it);ctx=[];return}
     if(items.some(t=>t.k==='ten'&&t.cont===i))return;
-    if(/GIÁM ĐỐC|GIAM DOC/i.test(T)&&T.length<40){lastGD=i;items.push({k:'other',i,T});return}
+    if(/GIÁM ĐỐC|GIAM DOC/i.test(T)&&T.length<40){lastGD=i;items.push({k:'gd',i,T});return}
     if(/^(TẬP|QUYỂN|PHẦN)\b/i.test(T)){if(ctx.length&&/^TẬP\s+\d+\s*[:.]/i.test(T)&&!/\d+\.\d/.test(T))ctx=[];ctx.push(T);if(ctx.length>3)ctx.shift();items.push({k:'other',i,T});return}
     if((m=T.match(/^([^:：]{3,45}?)\s*[:：]\s*(.*)$/))&&!BIA_ROLE_EX.test(m[1].trim())&&/[a-zà-ỹ]/.test(m[1])&&m[1].trim().split(/\s+/).length<=8&&!/20\d\d/.test(m[1])){
       items.push({k:'role',i,label:m[1].replace(/\s+/g,' ').trim(),old:m[2].trim(),blk:[...new Set(ctx)].join(' – ')});return}
@@ -2684,10 +2700,26 @@ async function biaBuild(h,b,buf){
   const ten=(h.biaTen||h.ten||h.name||'').toUpperCase().trim(),nam=String(h.biaNam||new Date().getFullYear());
   S.items.forEach(x=>{const p=S.ps[x.i].p;
     if(x.k==='ten'&&ten){const S0=biaOwnT(p).filter(t=>!t.tab).map(t=>t.textContent).join('');const pre=(S0.match(/^\s*[^:：]*[:：]\s*/)||[''])[0];
-      if(x.cont!=null){const k=ten.lastIndexOf(',');const a=k>0?ten.slice(0,k+1)+' ':ten,c=k>0?ten.slice(k+1).trim():'';biaSetOwn(p,pre+a);biaSetOwn(S.ps[x.cont].p,c)}
-      else biaSetOwn(p,pre+ten)}
+      const paras=[p],oldT=[S.ps[x.i].T],newT=[];
+      if(x.cont!=null){const k=ten.lastIndexOf(',');const a=k>0?ten.slice(0,k+1)+' ':ten,c=k>0?ten.slice(k+1).trim():'';newT.push(pre+a,c);paras.push(S.ps[x.cont].p);oldT.push(S.ps[x.cont].T)}else newT.push(pre+ten);
+      paras.forEach((q,j)=>biaSetOwn(q,newT[j]));
+      // tên mới dài hơn mẫu: thu nhỏ cỡ chữ cho bằng số dòng của mẫu, không đẩy chữ ký sang trang sau
+      const wPt=biaPageW(S.dom),pt0=paras.map(biaSz),nOld=oldT.reduce((t,v,j)=>t+biaLines(v,pt0[j],wPt),0);
+      // dài hơn mẫu: bớt dòng trống phía trên tên người ký (giữ cỡ chữ); chỉ thu nhỏ chữ nhẹ khi không còn dòng trống để bớt
+      let f=1;const cnt=()=>newT.reduce((t,v,j)=>t+(v?biaLines(v,pt0[j]*f,wPt):0),0);let extra=cnt()-nOld;
+      if(extra<=0&&newT.join('').length>oldT.join('').length*1.15)extra=1;
+      const ky=S.items.find(y=>y.k==='ky'&&y.i>x.i);const empties=[];if(ky){let q=S.ps[ky.i].p.previousElementSibling;while(q&&q.localName==='p'&&!biaTxt(biaOwnT(q))){empties.push(q);q=q.previousElementSibling}}
+      const rm=Math.max(0,Math.min(extra,empties.length-2));empties.slice(0,rm).forEach(e=>e.remove());
+      if(extra>rm){while(cnt()>nOld+rm&&f>0.86)f-=0.03;if(f<1)paras.forEach((q,j)=>biaSetSz(q,Math.round(pt0[j]*f*2)/2))}}
     else if(x.k==='role'){const v=(nsT[(x.blk||'(chung)')+'||'+x.label]||ns[x.label]||'').trim();biaSetAfterColon(p,v)}
     else if(x.k==='ky'){if(h.biaKy)biaSetOwn(p,h.biaKy)}
+    else if(x.k==='gd'){const cv=h.biaKyCv;if(cv!=='gd'&&cv!=='pgd')return;const prev=S.items[S.items.indexOf(x)-1];if(prev&&prev.k==='gd'&&prev.i===x.i-1)return; // chỉ xử lý dòng đầu của cụm
+      const grpI=[x.i];let j=S.items.indexOf(x)+1;while(S.items[j]&&S.items[j].k==='gd'&&S.items[j].i===grpI[grpI.length-1]+1){grpI.push(S.items[j].i);j++}
+      const want=cv==='gd'?['GIÁM ĐỐC']:['KT. GIÁM ĐỐC','PHÓ GIÁM ĐỐC'];
+      grpI.forEach((pi,q)=>biaSetOwn(S.ps[pi].p,q<want.length?(q===grpI.length-1?want.slice(q).join('\n'):want[q]):''));
+      // mẫu chỉ có 1 dòng mà cần 2 dòng: tách bằng xuống dòng trong cùng đoạn
+      const last=S.ps[grpI[grpI.length-1]].p,ts=biaOwnT(last).filter(t=>!t.tab);if(ts[0]&&ts[0].textContent.includes('\n')){const [l1,...l2]=ts[0].textContent.split('\n');ts[0].textContent=l1;const r=ts[0].parentNode;const r2=r.cloneNode(true);[...r2.childNodes].forEach(c=>{if(c.localName!=='rPr')r2.removeChild(c)});
+        const br=S.dom.createElementNS(BIA_NS,'w:br');const t2=S.dom.createElementNS(BIA_NS,'w:t');t2.setAttribute('xml:space','preserve');t2.textContent=l2.join(' ');r2.appendChild(br);r2.appendChild(t2);r.parentNode.insertBefore(r2,r.nextSibling)}}
     else if(x.k==='year'){biaOwnT(p).filter(t=>!t.tab).forEach(t=>{if(/20\d\d/.test(t.textContent))t.textContent=t.textContent.replace(/20\d\d/g,nam)})}
     else if(x.k==='other'){const nv=lines[x.T];if(nv!=null&&nv!==x.T)biaSetOwn(p,nv);else if(P)twReplP(p,BIA_NS,P)}});
   S.zip.file('word/document.xml',new XMLSerializer().serializeToString(S.dom));
@@ -2713,20 +2745,22 @@ async function biaDialog(h){
   const info=async b=>{if(!cache[b.bid]){try{cache[b.bid]=biaInfo(await biaScan(await biaLoad(h.id,b)))}catch(e){cache[b.bid]={err:e.message,roles:[],old:{},blocks:{},lines:[]}}}return cache[b.bid]};
   const save=async()=>{const ns={};bg.querySelectorAll('[data-ns]').forEach(i=>{if(i.value.trim())ns[i.dataset.ns]=i.value.trim()});
     const bia=(h.bia||[]).map(b=>{const nsT={};bg.querySelectorAll(`[data-nst^="${b.bid}::"]`).forEach(i=>{if(i.value.trim())nsT[i.dataset.nst.slice(b.bid.length+2)]=i.value.trim()});return {...b,f:{...(b.f||{}),nsT}}});
-    const patch={biaTen:$b('#bi_ten').value.trim(),biaNam:$b('#bi_nam').value.trim(),biaKy:$b('#bi_ky').value.trim(),biaNs:ns,bia,updatedAt:Date.now()};
+    const patch={biaTen:$b('#bi_ten').value.trim(),biaNam:$b('#bi_nam').value.trim(),biaKy:$b('#bi_ky').value.trim(),biaKyCv:$b('#bi_kycv').value,biaNs:ns,bia,updatedAt:Date.now()};
     await twRef(`${TWP()}/${h.id}.json`).update(patch);Object.assign(h,patch)};
   const others=[...twHs.values()].filter(x=>x.id!==h.id&&(x.bia||[]).length);
   const render=async()=>{
     const list=h.bia||[];const infs={};for(const b of list)infs[b.bid]=await info(b);
     const roles=[],old={};list.forEach(b=>{const I=infs[b.bid];I.roles.forEach(r=>{if(!roles.includes(r))roles.push(r);if(old[r]==null&&I.old[r])old[r]=I.old[r]})});
-    const kyOld=list.map(b=>infs[b.bid].ky).find(Boolean)||'';const ns=h.biaNs||{};const dis=can?'':'disabled';
+    const kyOld=list.map(b=>infs[b.bid].ky).find(Boolean)||'';const leaders=members.filter(m=>m.trangThai==='duyet'&&isLanhDao(m)).sort((a,b)=>(/^giám đốc/i.test(a.boPhan)?0:1)-(/^giám đốc/i.test(b.boPhan)?0:1)||a.ten.localeCompare(b.ten,'vi'));const ns=h.biaNs||{};const dis=can?'':'disabled';
     const nsInp=(attr,val,ph)=>`<input ${attr} list="bi_dl" value="${esc(val||'')}" placeholder="${esc(ph||'')}" ${dis} style="width:100%">`;
     $b('#bi_body').innerHTML=`<datalist id="bi_dl">${names.map(n=>`<option value="${esc(n)}">`).join('')}</datalist>
       <p class="hint" style="margin-top:0">Tải mẫu bìa (Word .docx) lên, phần mềm tự thay <b>tên dự án</b>, <b>năm</b>, <b>người ký</b> và <b>nhân sự</b> theo ô bên dưới rồi xuất Word để in. Mỗi tập trên bìa giữ đúng các chức danh của tập đó (tập nào có chức danh nào thì điền chức danh đó).</p>
       <div style="display:flex;gap:10px;flex-wrap:wrap">
         <div style="flex:3;min-width:260px"><label>Tên dự án in trên bìa</label><input id="bi_ten" value="${esc(h.biaTen||(h.ten||h.name||'').toUpperCase())}" ${dis}></div>
         <div style="flex:0 0 90px"><label>Năm</label><input id="bi_nam" value="${esc(h.biaNam||new Date().getFullYear())}" ${dis}></div>
-        <div style="flex:1;min-width:180px"><label>Người ký (Giám đốc / Phó GĐ)</label>${nsInp('id="bi_ky"',h.biaKy||kyOld,kyOld?'mẫu: '+kyOld:'')}</div></div>
+        <div style="flex:1;min-width:200px"><label>Lãnh đạo ký</label><select id="bi_ky" ${dis}><option value="" data-cv="">(giữ như mẫu${kyOld?': '+esc(kyOld):''})</option>${leaders.map(m=>`<option value="${esc(m.ten)}" data-cv="${/phó/i.test(m.boPhan)?'pgd':/^giám đốc/i.test(m.boPhan)?'gd':''}" ${m.ten===h.biaKy?'selected':''}>${esc(m.ten)} – ${esc(m.boPhan)}</option>`).join('')}${h.biaKy&&!leaders.some(m=>m.ten===h.biaKy)?`<option selected value="${esc(h.biaKy)}" data-cv="${esc(h.biaKyCv||'')}">${esc(h.biaKy)}</option>`:''}</select></div>
+        <div style="flex:0 0 200px"><label>Chức vụ ký</label><select id="bi_kycv" ${dis}><option value="">Như mẫu</option><option value="gd" ${h.biaKyCv==='gd'?'selected':''}>GIÁM ĐỐC</option><option value="pgd" ${h.biaKyCv==='pgd'?'selected':''}>KT. GIÁM ĐỐC – PHÓ GIÁM ĐỐC</option></select></div></div>
+      ${leaders.length?'':'<p class="hint" style="margin:2px 0 0">Chưa có thành viên nào thuộc bộ phận <b>Giám đốc / Phó giám đốc Xí nghiệp</b> – quản lý phân loại ở mục Thành viên.</p>'}
       <h4 style="margin:14px 0 4px">👥 Nhân sự trên bìa</h4>
       ${roles.length?`<table class="lk" style="width:100%"><thead><tr><th style="width:38%">Chức danh (lấy từ mẫu bìa)</th><th>Họ tên – gõ hoặc chọn thành viên</th><th style="width:24%">Trong mẫu</th></tr></thead><tbody>
         ${roles.map(r=>`<tr><td>${esc(r)}</td><td>${nsInp(`data-ns="${esc(r)}"`,ns[r],'để trống = bỏ trống trên bìa')}</td><td class="hint">${esc(old[r]||'')}</td></tr>`).join('')}</tbody></table>
@@ -2738,7 +2772,7 @@ async function biaDialog(h){
       <h4 style="margin:16px 0 4px">📘 Các bìa của hồ sơ</h4>
       <table class="lk" style="width:100%"><thead><tr><th>Bìa</th><th>Loại</th><th>Khổ</th><th>Chức danh</th><th></th></tr></thead><tbody>
       ${list.map(b=>{const I=infs[b.bid];return `<tr><td>${esc(b.name)}${I.err?`<div class="warnbox" style="margin:4px 0 0">${esc(I.err)}</div>`:''}</td><td>${b.loai==='ngoai'?'Bìa ngoài':'Bìa trong'}</td><td>${esc(b.kho||'')}</td><td class="hint">${I.roles.length||'–'}</td>
-        <td style="white-space:nowrap"><button class="pri" data-bw="${b.bid}">⤓ Word</button> ${can?`<button data-bl="${b.bid}" title="Sửa các dòng chữ khác trên bìa (tên tập, loại báo cáo…)">✎ Chữ khác</button> <button class="ghost danger" data-bx="${b.bid}">Xoá</button>`:''}</td></tr>`}).join('')||'<tr><td colspan="5" class="empty">Chưa có bìa – tải mẫu bìa lên ở dưới.</td></tr>'}</tbody></table>
+        <td style="white-space:nowrap"><button data-bv="${b.bid}" title="Xem bìa đã điền trước khi tải">👁 Xem trước</button> <button class="pri" data-bw="${b.bid}">⤓ Word</button> ${can?`<button data-bl="${b.bid}" title="Sửa các dòng chữ khác trên bìa (tên tập, loại báo cáo…)">✎ Chữ khác</button> <button class="ghost danger" data-bx="${b.bid}">Xoá</button>`:''}</td></tr>`}).join('')||'<tr><td colspan="5" class="empty">Chưa có bìa – tải mẫu bìa lên ở dưới.</td></tr>'}</tbody></table>
       ${can?`<div style="display:flex;gap:8px;align-items:end;flex-wrap:wrap;margin-top:10px;padding:10px;border:1px dashed var(--line,#cbd5e1);border-radius:8px">
         <div style="flex:2;min-width:220px"><label>+ Thêm bìa mới từ file mẫu (.docx)</label><input type="file" id="bi_f" accept=".docx" multiple></div>
         <div><label>Loại</label><select id="bi_loai"><option value="trong">Bìa trong</option><option value="ngoai">Bìa ngoài</option></select></div>
@@ -2747,9 +2781,12 @@ async function biaDialog(h){
         <div style="flex:2;min-width:260px"><label>+ Dùng mẫu bìa của hồ sơ đã lưu (nhân sự chọn lại cho dự án này)</label><select id="bi_src">${others.map(x=>(x.bia||[]).map(b=>`<option value="${x.id}::${b.bid}">${esc(x.name)} – ${esc(b.name)} (${b.loai==='ngoai'?'ngoài':'trong'})</option>`).join('')).join('')}${others.map(x=>x.bia.length>1?`<option value="${x.id}::*">${esc(x.name)} – tất cả ${x.bia.length} bìa</option>`:'').join('')}</select></div>
         <button id="bi_use">Dùng mẫu này</button></div>`:''}
         <p class="hint">File .doc đời cũ: mở bằng Word → Lưu thành (Save As) .docx rồi tải lên. Muốn in PDF: mở file Word tải về → Lưu thành PDF.</p>`:''}`;
+    const kys=$b('#bi_ky');if(kys)kys.onchange=()=>{const cv=kys.selectedOptions[0].dataset.cv||'';$b('#bi_kycv').value=kys.value?cv:''};
     const cp=$b('#bi_cp');if(cp)cp.onclick=()=>{bg.querySelectorAll('[data-ns]').forEach(i=>{if(!i.value&&old[i.dataset.ns])i.value=old[i.dataset.ns]})};
     bg.querySelectorAll('[data-bw]').forEach(x=>x.onclick=async()=>{x.disabled=true;
       try{if(can)await save();const b=(h.bia||[]).find(y=>y.bid===x.dataset.bw);twSave(await biaBuild(h,b,await biaLoad(h.id,b)),biaFileName(h,b))}catch(e){toast('Lỗi tạo bìa: '+e.message)}finally{x.disabled=false}});
+    bg.querySelectorAll('[data-bv]').forEach(x=>x.onclick=async()=>{x.disabled=true;
+      try{if(can)await save();const b=(h.bia||[]).find(y=>y.bid===x.dataset.bv);await biaPreview(h,b,await biaBuild(h,b,await biaLoad(h.id,b)))}catch(e){toast('Lỗi xem trước: '+e.message)}finally{x.disabled=false}});
     bg.querySelectorAll('[data-bx]').forEach(x=>x.onclick=async()=>{const b=(h.bia||[]).find(y=>y.bid===x.dataset.bx);if(!confirm('Xoá bìa “'+b.name+'”?'))return;await save();await biaDel(h,b);render()});
     bg.querySelectorAll('[data-bl]').forEach(x=>x.onclick=async()=>{await save();biaLinesDialog(h,(h.bia||[]).find(y=>y.bid===x.dataset.bl),infs[x.dataset.bl])});
     const up=$b('#bi_up');if(up)up.onclick=async()=>{const fs=[...$b('#bi_f').files];if(!fs.length){toast('Chọn file mẫu bìa .docx');return}up.disabled=true;
@@ -2770,6 +2807,32 @@ function biaLinesDialog(h,b,I){if(!b||!I)return;const L=(b.f||{}).lines||{};
       const bia=(h.bia||[]).map(x=>x.bid===b.bid?{...x,f:{...(x.f||{}),lines,usePairs:bg.querySelector('#bl_p').checked}}:x);
       await twRef(`${TWP()}/${h.id}.json`).update({bia,updatedAt:Date.now()});h.bia=bia;toast('Đã lưu chữ trên bìa')});
   bg.querySelector('.modal').style.width='min(900px,96vw)';
+}
+
+const DOCXPV_URL='https://cdn.jsdelivr.net/npm/docx-preview@0.3.5/dist/docx-preview.min.js';
+async function biaPreview(h,b,blob){
+  const bg=modal(`<h3>👁 Xem trước – ${esc(b.name)}</h3><div style="display:flex;gap:8px;align-items:center;margin-bottom:6px"><span class="hint" style="flex:1">Bản xem nhanh trên trình duyệt – hình nền, khung chữ có thể không hiện đủ như trong Word; nội dung chữ ở khung bên phải là đúng như file tải về.</span>
+    <button id="pv_m">−</button><span id="pv_z" style="min-width:44px;text-align:center">60%</span><button id="pv_p">+</button></div>
+    <div style="display:flex;gap:10px"><div id="pv_box" style="flex:3;height:70vh;overflow:auto;background:#e5e7eb;border-radius:8px;padding:12px"><p class="hint">⏳ Đang dựng bản xem trước…</p></div>
+    <div style="flex:2;height:70vh;overflow:auto;background:#f1f5f9;border-radius:8px;padding:10px"><div style="font-weight:600;margin-bottom:6px">Chữ trên từng trang <span class="hint" style="font-weight:400">– soát tên dự án, nhân sự (cả chữ trong khung chữ / hình nền mà bản xem bên trái có thể không vẽ)</span></div><div id="pv_txt"></div></div></div>`,()=>{twSave(blob,biaFileName(h,b))},'⤓ Tải Word','Đóng');
+  bg.querySelector('.modal').style.width='min(1100px,96vw)';const box=bg.querySelector('#pv_box');
+  let z=0.6;const setZ=()=>{const w=box.querySelector('.docx-wrapper');if(w)w.style.zoom=z;bg.querySelector('#pv_z').textContent=Math.round(z*100)+'%'};
+  bg.querySelector('#pv_m').onclick=()=>{z=Math.max(0.3,z-0.1);setZ()};bg.querySelector('#pv_p').onclick=()=>{z=Math.min(1.5,z+0.1);setZ()};
+  try{await loadScript(JSZIP_URL);await loadScript(DOCXPV_URL);box.innerHTML='';
+    await docx.renderAsync(blob,box,null,{inWrapper:true,ignoreWidth:false,ignoreHeight:false,ignoreLastRenderedPageBreak:true,experimental:true,renderHeaders:true,renderFooters:true,useBase64URL:true});
+    const w=box.querySelector('.docx-wrapper');if(w){w.style.background='transparent';w.style.padding='0'}setZ();
+    const pages=await biaPagesText(blob);
+    bg.querySelector('#pv_txt').innerHTML=pages.map((p,i)=>`<div style="background:#fff;border:1px solid #cbd5e1;border-radius:6px;padding:8px 10px;margin-bottom:8px;font-size:12.5px;line-height:1.5"><div class="hint" style="margin-bottom:2px">Trang ${i+1}</div>${p.map(t=>`<div>${esc(t)}</div>`).join('')}</div>`).join('')}
+  catch(e){box.innerHTML=`<div class="warnbox">Không dựng được bản xem trước (${esc(e.message)}). Bấm Tải Word để xem bằng Word.</div>`}
+}
+
+async function biaPagesText(blob){ // chữ của từng trang (kể cả trong khung chữ), bỏ bản dự phòng trùng lặp
+  await loadScript(JSZIP_URL);const zip=await JSZip.loadAsync(blob);const dom=new DOMParser().parseFromString(await zip.file('word/document.xml').async('string'),'application/xml');
+  const body=dom.getElementsByTagNameNS(BIA_NS,'body')[0];const pages=[[]];
+  const walk=n=>{for(const c of n.childNodes){if(c.nodeType!==1)continue;if(c.localName==='Fallback')continue;
+    if(c.localName==='p'&&c.namespaceURI===BIA_NS){const t=biaTxt(biaOwnT(c));if(t)pages[pages.length-1].push(t);walk(c);if([...c.getElementsByTagNameNS(BIA_NS,'br')].some(b=>b.getAttribute('w:type')==='page'))pages.push([]);continue}
+    walk(c)}};
+  walk(body);return pages.filter(p=>p.length);
 }
 
 /* ================= KIỂM TRA FILE BẢNG KÊ: so liệt kê khối lượng trong file với số tính lại từ bảng kê ================= */
